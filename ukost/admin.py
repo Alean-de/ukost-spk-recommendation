@@ -97,7 +97,7 @@ class FacultyAdmin(ModelAdmin):
 
 @admin.register(Facility)
 class FacilityAdmin(ModelAdmin):
-    list_display = ("name", )
+    list_display = ("name", "facility_type")
     search_fields = ("name",)
 
 @admin.register(Cluster)

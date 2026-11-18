@@ -79,7 +79,17 @@ class Kost(models.Model):
         return f"{self.name}"
 
 class Facility(models.Model):
+    class FacilityType(models.TextChoices):
+        UMUM = 'Umum'
+        KAMAR = 'Kamar'
+        KEAMANAN = 'Keamanan'
+
     name = models.CharField(max_length=255)
+    facility_type = models.CharField(
+        max_length=20,
+        choices=FacilityType.choices,
+        default=FacilityType.KAMAR,
+    )
 
     class Meta:
             verbose_name_plural = 'Facilities'
@@ -133,8 +143,7 @@ class KostFacility(models.Model):
         verbose_name_plural = 'Kost Facilities'
 
     def __str__(self):
-        return f"{self.kost.name} - {self.facility.name}"
-
+        return self.facility.name
 
 class Favorite(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="user_favorites")

@@ -11,8 +11,9 @@ from .mock_data import (
     get_kost_for_landing, CAMPUS_DATA, FAKULTAS_DATA,
     FACILITIES_LIST, MOCK_HISTORY, MOCK_KOST_DATA
 )
+from .serializers import KostSerializer
 from .forms import StudentRegisterForm, StudentLoginForm
-from .models import University, Facility, History
+from .models import University, Facility, History, Kost
 from .services import apply_hard_filters, calculate_topsis
 from .constants import PRIORITY_CRITERIA
 from django.contrib import messages
@@ -132,6 +133,7 @@ def rekomendasi_view(request):
     min_price = prefs.get('min_price')
     max_distance = prefs.get('max_distance')
     mandatory = [int(f) for f in prefs.get('facilities', []) if str(f).isdigit()]
+
     user_priorities = {
         crit['id']: int(prefs['priorities'].get(crit['id'], 3))
         for crit in PRIORITY_CRITERIA
@@ -143,22 +145,25 @@ def rekomendasi_view(request):
         min_price=min_price,
         max_distance=max_distance,
         mandatory_facilities=mandatory,
-    )
+    ).select_related('cluster_id').prefetch_related('kost_facilities__facility')
 
-    print("LOLOS FILTER:", filtered_kosts.count(),
-        list(filtered_kosts.values_list('price', flat=True)[:5]))
-    
+    # Perhitungan TOPSIS
     results = calculate_topsis(
         kost=filtered_kosts,
         user_priorities=user_priorities,
         univ_id=campus_id,
     )
 
+    top_5 = results[:5]
+
+    serialized_top_5 = KostSerializer(top_5, many=True).data
+    serialized_all = KostSerializer(results, many=True).data
+
     context = {
         'campus': campus,
         'prefs': prefs,
-        'recommended': results[:5],
-        'all_kost': results,
+        'recommended': serialized_top_5,
+        'all_kost': serialized_all,
         'user': request.session.get('user', {}),
     }
     return render(request, 'recommendation/result.html', context)
@@ -197,36 +202,15 @@ def detail_kost_view(request, kost_id):
 @login_required
 def bandingkan_view(request):
     """Comparison page."""
-    all_kost = get_all_kost()
-    context = {
-        'all_kost': all_kost,
-        'all_kost_json': json.dumps([{
-            'id': k['id'],
-            'name': k['name'],
-            'price': k['price'],
-            'price_display': k['price_display'],
-            'distance': k['distance'],
-            'rating': k['rating'],
-            'room_type': k['room_type'],
-            'room_size': k['room_size'],
-            'facilities': k['facilities'],
-            'score': k['score'],
-            'scores': k['scores'],
-            'wifi': k['wifi'],
-            'wifi_speed': k.get('wifi_speed', '-'),
-            'bathroom': k['bathroom'],
-            'ac': k['ac'],
-            'security': k['security'],
-            'cctv': k['cctv'],
-            'parking': k['parking'],
-            'kitchen': k['kitchen'],
-            'laundry': k['laundry'],
-            'electricity_included': k['electricity_included'],
-            'access_24h': k['access_24h'],
-            'address': k['address'],
-            'availability': k['availability'],
-        } for k in all_kost]),
-        'user': request.session.get('user', {}),
+    selected_ids = request.GET.getlist('ids')
+
+    all_kost_qs = Kost.objects.filter(id__in=selected_ids).prefetch_related('kost_facilities__facility')
+    all_kost_data = KostSerializer(all_kost_qs, many=True).data
+
+    context = { 
+        'all_kosts': Kost.objects.values('id', 'name', 'gender_type', 'price'),
+        'all_kost_json': all_kost_data,
+        'selected_ids': selected_ids,
     }
     return render(request, 'comparison/index.html', context)
 
