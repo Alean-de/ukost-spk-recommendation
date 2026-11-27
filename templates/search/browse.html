@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Eksplorasi & Cari Kost Mahasiswa{% endblock %}
+{% block nav_browse %}active{% endblock %}
+{% block nav_browse_main %}active{% endblock %}
+
+{% block content %}
+<div class="browse-wrapper">
+    <div class="container">
+        
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+            <div>
+                <h1 class="h4 font-weight-700 text-dark mb-0">Eksplorasi & Cari Kost</h1>
+                <p class="text-muted small mb-0">Direktori hunian terverifikasi di sekitar Kampus UKRIDA Tanjung Duren & Kedoya.</p>
+            </div>
+            <div>
+                <a href="{% url 'cari_kost' %}" class="btn btn-outline-primary btn-sm font-weight-600" style="border-radius: 4px;">
+                    <i class="fas fa-sliders-h mr-1"></i> Cari Kost Sesuai Kebutuhan
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Layout: 2 Columns (Filter Sidebar + Listings Canvas) -->
+        <div class="browse-layout-grid">
+            
+            <!-- Left Filter Sidebar -->
+            <aside class="filter-sidebar">
+                <div class="filter-sidebar-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <span class="small font-weight-700 text-dark text-uppercase" style="letter-spacing: 0.04em;">
+                            <i class="fas fa-filter text-primary mr-1"></i> Filter Pencarian
+                        </span>
+                        <a href="{% url 'browse_kost' %}" class="small text-muted font-weight-600 text-decoration-none" title="Hapus semua filter">
+                            <i class="fas fa-undo-alt mr-1"></i> Reset
+                        </a>
+                    </div>
+
+                    <form method="GET" action="{% url 'browse_kost' %}" id="filterForm">
+                        <input type="hidden" name="view" value="{{ view_mode }}" id="hiddenViewMode">
+
+                        <!-- 1. Kata Kunci -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">Kata Kunci / Area</label>
+                            <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Nama kost, jalan..." style="border-radius: 6px;">
+                        </div>
+
+                        <!-- 2. Kampus Acuan -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">Kampus Utama</label>
+                            <select name="campus" class="form-control form-control-sm form-select" style="border-radius: 6px;">
+                                <option value="">Semua Kampus UKRIDA</option>
+                                {% for camp in campuses %}
+                                    <option value="{{ camp.id }}" {% if campus_id == camp.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ camp.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- 3. Tipe Hunian / Gender -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">Tipe Kost</label>
+                            <div class="d-flex flex-wrap gap-1">
+                                <label class="btn btn-xs {% if room_type == 'Semua' or not room_type %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                                    <input type="radio" name="room_type" value="Semua" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Semua' or not room_type %}checked{% endif %}> Semua
+                                </label>
+                                <label class="btn btn-xs {% if room_type == 'Putri' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                                    <input type="radio" name="room_type" value="Putri" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Putri' %}checked{% endif %}> Putri
+                                </label>
+                                <label class="btn btn-xs {% if room_type == 'Putra' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                                    <input type="radio" name="room_type" value="Putra" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Putra' %}checked{% endif %}> Putra
+                                </label>
+                                <label class="btn btn-xs {% if room_type == 'Campur' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                                    <input type="radio" name="room_type" value="Campur" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Campur' %}checked{% endif %}> Campur
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 4. Rentang Harga -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">Batas Harga per Bulan</label>
+                            <input type="number" name="max_price" value="{{ max_price }}" class="form-control form-control-sm mb-1" placeholder="Maksimal (Rp)" step="100000" style="border-radius: 6px;">
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='1500000'; document.getElementById('filterForm').submit();">&le; 1.5 Jt</button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='2000000'; document.getElementById('filterForm').submit();">&le; 2.0 Jt</button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='2500000'; document.getElementById('filterForm').submit();">&le; 2.5 Jt</button>
+                            </div>
+                        </div>
+
+                        <!-- 5. Jarak Maksimum -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">Jarak Maksimum</label>
+                            <select name="max_distance" class="form-control form-control-sm form-select" style="border-radius: 6px;">
+                                <option value="">Semua Jarak</option>
+                                <option value="800" {% if max_distance == '800' %}selected{% endif %}>&le; 800m (Jalan Kaki)</option>
+                                <option value="1500" {% if max_distance == '1500' %}selected{% endif %}>&le; 1.5 km</option>
+                                <option value="3000" {% if max_distance == '3000' %}selected{% endif %}>&le; 3 km</option>
+                                <option value="5000" {% if max_distance == '5000' %}selected{% endif %}>&le; 5 km</option>
+                            </select>
+                        </div>
+
+                        <!-- 6. Fasilitas Kamar (Pribadi) -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">
+                                <span>Fasilitas Kamar</span>
+                                <i class="fas fa-bed text-muted"></i>
+                            </label>
+                            <div class="custom-facility-grid">
+                                {% for fac in facilities_pribadi %}
+                                <label class="custom-fac-item">
+                                    <input type="checkbox" name="facility" value="{{ fac.id }}" {% if fac.id in selected_facilities %}checked{% endif %}>
+                                    <span><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- 7. Fasilitas Bersama (Umum) -->
+                        <div class="filter-group-block">
+                            <label class="filter-section-title">
+                                <span>Fasilitas Bersama</span>
+                                <i class="fas fa-users text-muted"></i>
+                            </label>
+                            <div class="custom-facility-grid">
+                                {% for fac in facilities_umum %}
+                                <label class="custom-fac-item">
+                                    <input type="checkbox" name="facility" value="{{ fac.id }}" {% if fac.id in selected_facilities %}checked{% endif %}>
+                                    <span><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block font-weight-600 py-2" style="border-radius: 6px; font-size: 0.8125rem;">
+                            Terapkan Filter
+                        </button>
+                    </form>
+                </div>
+            </aside>
+
+            <!-- Right Results Canvas -->
+            <main class="browse-results-canvas">
+                
+                <!-- Toolbar Row -->
+                <div class="browse-toolbar">
+                    <div class="d-flex align-items-center gap-2">
+                        <strong class="text-dark font-weight-700" style="font-size: 0.95rem;">
+                            {{ total_count }} Kost Tersedia
+                        </strong>
+                        {% if search_q or room_type != 'Semua' or max_price or selected_facilities %}
+                            <span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; font-size: 0.7rem; font-weight: 500;">Filter Aktif</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <!-- Urutkan -->
+                        <div class="d-flex align-items-center gap-1">
+                            <label class="small text-muted mb-0">Urutkan:</label>
+                            <select class="form-control form-control-sm form-select" style="width: auto; border-radius: 6px; font-size: 0.8125rem;" onchange="location.href='?view={{ view_mode }}&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort=' + this.value;">
+                                <option value="rating_desc" {% if sort_by == 'rating_desc' %}selected{% endif %}>Rating Tertinggi</option>
+                                <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Harga Terendah</option>
+                                <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Harga Tertinggi</option>
+                                <option value="distance_asc" {% if sort_by == 'distance_asc' %}selected{% endif %}>Jarak Terdekat</option>
+                            </select>
+                        </div>
+
+                        <!-- Mode Grid / List -->
+                        <div class="view-toggle-btns">
+                            <a href="?view=grid&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort={{ sort_by }}" class="view-toggle-btn {% if view_mode != 'list' %}active{% endif %}" title="Tampilan Grid">
+                                <i class="fas fa-th-large"></i>
+                            </a>
+                            <a href="?view=list&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort={{ sort_by }}" class="view-toggle-btn {% if view_mode == 'list' %}active{% endif %}" title="Tampilan List">
+                                <i class="fas fa-list"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Listings Container -->
+                <div class="kost-list-container {% if view_mode == 'list' %}list-mode{% else %}kost-grid{% endif %}" id="browseKostContainer">
+                    {% for k in kosts %}
+                    <article class="prop-card" data-id="{{ k.id }}">
+                        
+                        <!-- Media Container -->
+                        <div class="prop-card-media">
+                            <img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy">
+                            
+                            <!-- Badges Top -->
+                            <div class="prop-badge-group-top">
+                                <span class="prop-pill {% if k.gender_type == 'Putri' %}pill-gender-putri{% elif k.gender_type == 'Putra' %}pill-gender-putra{% else %}pill-gender-campur{% endif %}">
+                                    {{ k.get_gender_type_display }}
+                                </span>
+                                
+                                <button class="prop-fav-btn {% if k.id in user_fav_ids %}active{% endif %}" data-kost-id="{{ k.id }}" title="Simpan ke Favorit" onclick="toggleFav('{{ k.id }}', this)">
+                                    <i class="{% if k.id in user_fav_ids %}fas text-danger{% else %}far{% endif %} fa-heart"></i>
+                                </button>
+                            </div>
+
+                            <!-- Badges Bottom -->
+                            <div class="prop-badge-bottom">
+                                <span class="pill-avail {% if k.room_available <= 1 %}low-stock{% endif %}">
+                                    Sisa {{ k.room_available }} Kamar
+                                </span>
+                                <span class="pill-avail">
+                                    {{ k.room_size }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="prop-card-content">
+                            <div class="prop-rating-row">
+                                <span class="prop-rating">
+                                    <i class="fas fa-star text-warning"></i> {{ k.rating }}
+                                </span>
+                                <span class="badge" style="font-size: 0.7rem; font-weight: 500; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 1px 6px; border-radius: 4px;">
+                                    Terverifikasi
+                                </span>
+                            </div>
+
+                            <h3 class="prop-title">
+                                <a href="{% url 'detail_kost' k.id %}">{{ k.name }}</a>
+                            </h3>
+
+                            <p class="prop-location">
+                                <i class="fas fa-map-marker-alt text-muted mr-1"></i>
+                                <span>{{ k.district }}, {{ k.city }} &bull; {{ k.distance_to_campus_1 }}m ke Kampus 1</span>
+                            </p>
+
+                            <!-- Facility Pills preview -->
+                            <div class="prop-facilities-pills">
+                                {% for fac in k.all_facilities_list|slice:":3" %}
+                                <span class="fac-pill">
+                                    <i class="{{ fac.icon }}"></i> {{ fac.name }}
+                                </span>
+                                {% endfor %}
+                                {% if k.all_facilities_list|length > 3 %}
+                                <span class="fac-pill font-weight-600 text-primary">
+                                    +{{ k.all_facilities_list|length|add:"-3" }}
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <!-- Footer Price & Action -->
+                            <div class="prop-card-footer">
+                                <div class="prop-price-box">
+                                    <div class="price-num">{{ k.formatted_price }}</div>
+                                    <div class="price-period">/ bulan</div>
+                                </div>
+                                <div class="prop-card-actions">
+                                    <a href="{% url 'bandingkan' %}" class="btn btn-sm btn-outline-secondary" style="border-radius: 6px; padding: 4px 8px; font-size: 0.75rem;" title="Tambahkan ke Bandingkan">
+                                        <i class="fas fa-columns"></i>
+                                    </a>
+                                    <a href="{% url 'detail_kost' k.id %}" class="btn btn-sm btn-primary font-weight-600 px-3" style="border-radius: 6px; font-size: 0.8125rem;">
+                                        Detail
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                    </article>
+                    {% empty %}
+                    <div class="col-12 py-5 text-center bg-white rounded-8 border p-5">
+                        <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                        <h4 class="h6 font-weight-700 text-dark mb-1">Tidak Ada Kost yang Cocok</h4>
+                        <p class="text-muted small mb-3">Coba sesuaikan filter pencarian atau gunakan pencarian rekomendasi cerdas.</p>
+                        <a href="{% url 'browse_kost' %}" class="btn btn-sm btn-outline-primary font-weight-600">
+                            Reset Semua Filter
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+
+            </main>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFav(kostId, btn) {
+    fetch('/api/favorite/' + kostId + '/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const icon = btn.querySelector('i');
+            if (data.is_favorite) {
+                btn.classList.add('active');
+                icon.classList.remove('far');
+                icon.classList.add('fas', 'text-danger');
+            } else {
+                btn.classList.remove('active');
+                icon.classList.remove('fas', 'text-danger');
+                icon.classList.add('far');
+            }
+            if (typeof Toast !== 'undefined' && Toast.show) {
+                Toast.show(data.message, data.is_favorite ? 'success' : 'info');
+            }
+        }
+    })
+    .catch(err => console.error('Error toggling favorite:', err));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Pemilik Kost{% endblock %}
+{% block nav_owner_dash %}active{% endblock %}
+
+{% block content %}
+<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 64px);">
+    <div class="container">
+        
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+            <div>
+                <h1 class="h4 font-weight-700 text-dark mb-0">Panel Pengelolaan Kost</h1>
+                <small class="text-muted">Kelola properti, ketersediaan kamar, dan pantau status verifikasi listing.</small>
+            </div>
+            <div>
+                <a href="{% url 'owner_kost_create' %}" class="btn btn-primary btn-sm font-weight-600" style="border-radius: 6px;">
+                    <i class="fas fa-plus mr-1"></i> Tambah Kost Baru
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric Stat Bar (Compact, Unified & Clean) -->
+        <div class="bg-white border rounded-8 p-3 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+            <div class="row text-center g-2">
+                <div class="col-6 col-md-3 border-right">
+                    <span class="text-muted small d-block font-weight-500" style="font-size: 0.75rem;">Total Properti</span>
+                    <strong class="text-dark" style="font-size: 1.5rem; line-height: 1.2;">{{ total_kost }}</strong>
+                </div>
+                <div class="col-6 col-md-3 border-md-right">
+                    <span class="text-muted small d-block font-weight-500" style="font-size: 0.75rem;">Terverifikasi / Aktif</span>
+                    <strong class="text-success" style="font-size: 1.5rem; line-height: 1.2;">{{ aktif_count }}</strong>
+                </div>
+                <div class="col-6 col-md-3 border-right mt-2 mt-md-0">
+                    <span class="text-muted small d-block font-weight-500" style="font-size: 0.75rem;">Menunggu Review</span>
+                    <strong class="text-warning" style="font-size: 1.5rem; line-height: 1.2;">{{ menunggu_count }}</strong>
+                </div>
+                <div class="col-6 col-md-3 mt-2 mt-md-0">
+                    <span class="text-muted small d-block font-weight-500" style="font-size: 0.75rem;">Total Kamar Kosong</span>
+                    <strong class="text-primary" style="font-size: 1.5rem; line-height: 1.2;">{{ total_rooms_avail }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listings Table -->
+        <div class="bg-white border rounded-8 overflow-hidden mb-4" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="font-weight-600 text-dark" style="font-size: 0.95rem;">Daftar Properti Kost Anda</span>
+                <a href="{% url 'owner_kost_list' %}" class="small text-primary font-weight-600 text-decoration-none">
+                    Lihat Semua Listing &rarr;
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle" style="font-size: 0.875rem;">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th style="width: 70px;">Foto</th>
+                            <th>Nama & Lokasi</th>
+                            <th>Tipe & Kamar</th>
+                            <th>Harga Sewa</th>
+                            <th>Status Verifikasi</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in recent_kosts %}
+                        <tr>
+                            <td>
+                                <img src="{{ k.get_display_image }}" alt="{{ k.name }}" style="width: 60px; height: 42px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0;">
+                            </td>
+                            <td>
+                                <strong class="text-dark d-block" style="font-size: 0.9rem;">{{ k.name }}</strong>
+                                <small class="text-muted">{{ k.district }}, {{ k.city }}</small>
+                            </td>
+                            <td>
+                                <span class="badge" style="font-size: 0.7rem; font-weight: 500; {% if k.gender_type == 'Putri' %}background: #fff1f2; color: #be123c;{% elif k.gender_type == 'Putra' %}background: #eff6ff; color: #1e40af;{% else %}background: #ecfdf5; color: #065f46;{% endif %}">
+                                    {{ k.get_gender_type_display }}
+                                </span>
+                                <div class="small text-muted mt-1">Sisa <strong>{{ k.room_available }}</strong> / {{ k.room_total }} kamar</div>
+                            </td>
+                            <td>
+                                <strong class="text-dark">{{ k.formatted_price }}</strong>
+                                <span class="small text-muted d-block">/ bulan</span>
+                            </td>
+                            <td>
+                                <span class="badge {{ k.status_badge_class }}" style="font-size: 0.72rem; font-weight: 500; padding: 2px 7px; border-radius: 4px;">
+                                    {{ k.get_status_display }}
+                                </span>
+                                {% if k.status == 'revisi' and k.admin_notes %}
+                                    <div class="small text-danger mt-1" style="max-width: 180px; font-size: 0.75rem;">
+                                        Catatan: {{ k.admin_notes }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'detail_kost' k.id %}" target="_blank" class="btn btn-outline-secondary" title="Pratinjau Listing" style="font-size: 0.75rem;">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'owner_kost_edit' k.id %}" class="btn btn-outline-primary" title="Edit Data" style="font-size: 0.75rem;">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'owner_kost_toggle_status' k.id %}" class="btn btn-outline-warning" title="Toggle Status" style="font-size: 0.75rem;">
+                                        <i class="fas fa-power-off"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <p class="small mb-2">Belum ada listing properti yang didaftarkan.</p>
+                                <a href="{% url 'owner_kost_create' %}" class="btn btn-primary btn-sm font-weight-600">
+                                    Tambah Kost Pertama Anda
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

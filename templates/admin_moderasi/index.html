@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Pusat Moderasi & Verifikasi Listing{% endblock %}
+{% block nav_admin_moderasi %}active{% endblock %}
+
+{% block content %}
+<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 64px);">
+    <div class="container">
+        
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+            <div>
+                <h1 class="h4 font-weight-700 text-dark mb-0">Moderasi & Verifikasi Listing</h1>
+                <small class="text-muted">Periksa akurasi spesifikasi, fasilitas, foto, dan titik koordinat peta yang diajukan pemilik kost.</small>
+            </div>
+            <div>
+                <a href="/admin/" target="_blank" class="btn btn-outline-secondary btn-sm font-weight-600" style="border-radius: 6px;">
+                    <i class="fas fa-tools mr-1"></i> Django Admin
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter Status Pills & Search -->
+        <div class="bg-white border rounded-8 p-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+            <div class="d-flex flex-wrap gap-1">
+                <a href="?status=menunggu" class="btn btn-xs {% if status_filter == 'menunggu' %}btn-warning text-dark font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
+                    Menunggu ({{ counts.menunggu }})
+                </a>
+                <a href="?status=revisi" class="btn btn-xs {% if status_filter == 'revisi' %}btn-info font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
+                    Perlu Revisi ({{ counts.revisi }})
+                </a>
+                <a href="?status=disetujui" class="btn btn-xs {% if status_filter == 'disetujui' %}btn-success font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
+                    Disetujui ({{ counts.disetujui }})
+                </a>
+                <a href="?status=ditolak" class="btn btn-xs {% if status_filter == 'ditolak' %}btn-danger font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
+                    Ditolak ({{ counts.ditolak }})
+                </a>
+                <a href="?status=all" class="btn btn-xs {% if status_filter == 'all' %}btn-primary font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
+                    Semua ({{ counts.all }})
+                </a>
+            </div>
+
+            <!-- Search -->
+            <form method="GET" action="{% url 'admin_moderasi_list' %}" class="d-flex align-items-center gap-1">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Cari nama kost..." style="border-radius: 4px; font-size: 0.8125rem; width: 180px;">
+                <button type="submit" class="btn btn-sm btn-outline-primary py-1 px-2" style="border-radius: 4px;">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Moderation Table -->
+        <div class="bg-white border rounded-8 overflow-hidden mb-4" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle" style="font-size: 0.875rem;">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th style="width: 70px;">Foto</th>
+                            <th>Nama Kost</th>
+                            <th>Pemilik</th>
+                            <th>Wilayah & Alamat</th>
+                            <th>Harga Sewa</th>
+                            <th>Status</th>
+                            <th class="text-right">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in kosts %}
+                        <tr>
+                            <td>
+                                <img src="{{ k.get_display_image }}" alt="{{ k.name }}" style="width: 65px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0;">
+                            </td>
+                            <td>
+                                <strong class="text-dark d-block" style="font-size: 0.9rem;">{{ k.name }}</strong>
+                                <span class="badge" style="font-size: 0.7rem; font-weight: 500; {% if k.gender_type == 'Putri' %}background: #fff1f2; color: #be123c;{% elif k.gender_type == 'Putra' %}background: #eff6ff; color: #1e40af;{% else %}background: #ecfdf5; color: #065f46;{% endif %}">
+                                    {{ k.get_gender_type_display }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if k.owner %}
+                                    <div class="text-dark font-weight-600">{{ k.owner.get_full_name|default:k.owner.username }}</div>
+                                    <small class="text-muted"><i class="fas fa-phone mr-1"></i> {{ k.owner.profile.phone_number|default:"-" }}</small>
+                                {% else %}
+                                    <span class="text-muted font-italic">Sistem U-Kost</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="text-dark font-weight-500">{{ k.district }}, {{ k.city }}</div>
+                                <small class="text-muted d-block text-truncate" style="max-width: 180px;">{{ k.address_details }}</small>
+                            </td>
+                            <td>
+                                <strong class="text-dark">{{ k.formatted_price }}</strong>
+                                <small class="text-muted d-block">/ bulan</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ k.status_badge_class }}" style="font-size: 0.72rem; font-weight: 500; padding: 2px 7px; border-radius: 4px;">
+                                    {{ k.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-right">
+                                <a href="{% url 'admin_moderasi_review' k.id %}" class="btn btn-sm btn-primary font-weight-600 px-3" style="border-radius: 4px; font-size: 0.8125rem;">
+                                    Periksa Listing <i class="fas fa-arrow-right ml-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <p class="small mb-0">Tidak ada pengajuan listing kost pada filter ini.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

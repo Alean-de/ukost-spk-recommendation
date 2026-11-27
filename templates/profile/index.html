@@ -17,26 +17,14 @@
     padding-bottom: 4rem;
 }
 
-/* 1. Hero Banner */
+/* 1. Hero Banner with HD Collegiate Architecture */
 .profile-hero-card {
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%),
+                url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=80') center center / cover no-repeat;
     color: #ffffff;
-    padding: 3rem 0 4.5rem 0;
+    padding: 2.75rem 0 3.75rem 0;
     position: relative;
-    overflow: hidden;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.15);
-}
-
-.profile-hero-card::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 480px;
-    height: 480px;
-    background: radial-gradient(circle, rgba(245, 166, 35, 0.22) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    border-bottom: 1px solid #1e293b;
 }
 
 .profile-hero-inner {
@@ -1045,16 +1033,16 @@ textarea.form-control-modern {
 
                     <!-- Navigation Links -->
                     <nav class="sidebar-menu-nav" aria-label="Menu Profil">
-
+                        <a href="?tab=info" class="sidebar-nav-link {% if not active_tab or active_tab == 'info' %}active{% endif %}">
+                            <span><i class="fas fa-id-card"></i> Biodata Akademik</span>
+                        </a>
 
                         <a href="?tab=edit" class="sidebar-nav-link {% if active_tab == 'edit' %}active{% endif %}">
                             <span><i class="fas fa-user-edit"></i> Edit Profil & Foto</span>
-                            <span class="sidebar-badge"><i class="fas fa-camera"></i></span>
                         </a>
 
                         <a href="?tab=security" class="sidebar-nav-link {% if active_tab == 'security' %}active{% endif %}">
                             <span><i class="fas fa-shield-alt"></i> Keamanan Akun</span>
-                            <span class="sidebar-badge"><i class="fas fa-lock"></i></span>
                         </a>
 
                         <a href="?tab=favorit" class="sidebar-nav-link {% if active_tab == 'favorit' %}active{% endif %}">
@@ -1071,7 +1059,6 @@ textarea.form-control-modern {
 
                         <a href="{% url 'logout' %}" class="sidebar-nav-link sidebar-logout-link" onclick="return confirm('Apakah Anda yakin ingin keluar dari akun U Kost?');" style="color: #dc2626; background: #fef2f2; border: 1px solid #fecaca;">
                             <span><i class="fas fa-sign-out-alt"></i> Keluar (Logout)</span>
-                            <span class="sidebar-badge" style="background: #dc2626; color: #fff;"><i class="fas fa-power-off"></i></span>
                         </a>
                     </nav>
                 </div>

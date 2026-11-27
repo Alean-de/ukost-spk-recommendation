@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Review Pengajuan Kost: {{ kost.name }}{% endblock %}
+{% block nav_admin_moderasi %}active{% endblock %}
+
+{% block content %}
+<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 72px);">
+    <div class="container">
+        
+        <!-- Header Breadcrumb -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <a href="{% url 'admin_moderasi_list' %}" class="small text-muted font-weight-600 mb-1 d-inline-block">
+                    <i class="fas fa-arrow-left mr-1"></i> Kembali ke Antrean Moderasi
+                </a>
+                <h1 class="h3 font-weight-800 text-dark mb-0">Verifikasi Pengajuan: {{ kost.name }}</h1>
+            </div>
+            <span class="badge {{ kost.status_badge_class }} px-3 py-2 font-weight-bold" style="font-size: 0.85rem;">
+                Status Saat Ini: {{ kost.get_status_display }}
+            </span>
+        </div>
+
+        <div class="row">
+            
+            <!-- LEFT COLUMN: PROPERTY SPECIFICATIONS, PHOTOS, & MAP -->
+            <div class="col-lg-8 mb-4">
+                
+                <!-- Photo Showcase -->
+                <div class="card border rounded-16 overflow-hidden shadow-sm mb-4">
+                    <img src="{{ kost.get_display_image }}" alt="{{ kost.name }}" style="width: 100%; height: 380px; object-fit: cover;">
+                </div>
+
+                <!-- Info Properti -->
+                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
+                    <h2 class="h5 font-weight-800 text-dark mb-3 border-bottom pb-2">
+                        <i class="fas fa-info-circle text-primary mr-1"></i> Spesifikasi yang Diajukan
+                    </h2>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Nama Kost</small>
+                            <div class="font-weight-700 text-dark h6 mb-0">{{ kost.name }}</div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Tipe Hunian</small>
+                            <div><span class="badge badge-primary">{{ kost.get_gender_type_display }}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Harga Sewa Bulanan</small>
+                            <div class="font-weight-800 text-dark h5 mb-0">{{ kost.formatted_price }}</div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Uang Jaminan / Deposit</small>
+                            <div class="font-weight-700 text-dark">
+                                {% if kost.deposit %}{{ kost.formatted_deposit }}{% else %}<span class="text-success">Bebas Deposit</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Ukuran Kamar</small>
+                            <div class="font-weight-700 text-dark">{{ kost.room_size }}</div>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Kamar Kosong</small>
+                            <div class="font-weight-700 text-success">{{ kost.room_available }} Kamar</div>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted text-uppercase font-weight-700">Total Kamar</small>
+                            <div class="font-weight-700 text-dark">{{ kost.room_total }} Kamar</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted text-uppercase font-weight-700">Alamat Lengkap</small>
+                        <div class="text-dark font-weight-600">{{ kost.address_details }} &bull; {{ kost.district }}, {{ kost.city }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted text-uppercase font-weight-700">Deskripsi Kost</small>
+                        <p class="text-muted mb-0 small" style="line-height: 1.6;">{{ kost.description|default:"-" }}</p>
+                    </div>
+
+                    <div class="mb-0">
+                        <small class="text-muted text-uppercase font-weight-700">Tata Tertib / Aturan</small>
+                        <p class="text-muted mb-0 small" style="white-space: pre-line;">{{ kost.rules|default:"-" }}</p>
+                    </div>
+                </div>
+
+                <!-- Fasilitas Yang Dipilih -->
+                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
+                    <h2 class="h5 font-weight-800 text-dark mb-3 border-bottom pb-2">
+                        <i class="fas fa-concierge-bell text-primary mr-1"></i> Fasilitas yang Didaftarkan
+                    </h2>
+
+                    <!-- Pribadi -->
+                    <div class="mb-3">
+                        <strong class="text-primary small text-uppercase d-block mb-2">Fasilitas Kamar (Pribadi)</strong>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for fac in facilities_pribadi %}
+                                <span class="badge badge-light border px-2 py-1"><i class="{{ fac.icon }} mr-1"></i> {{ fac.name }}</span>
+                            {% empty %}
+                                <span class="text-muted small">Tidak ada fasilitas pribadi yang dipilih.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Umum -->
+                    <div>
+                        <strong class="text-primary small text-uppercase d-block mb-2">Fasilitas Bersama (Umum)</strong>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for fac in facilities_umum %}
+                                <span class="badge badge-light border px-2 py-1"><i class="{{ fac.icon }} mr-1"></i> {{ fac.name }}</span>
+                            {% empty %}
+                                <span class="text-muted small">Tidak ada fasilitas umum yang dipilih.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Peta Lokasi -->
+                <div class="card border rounded-16 p-4 shadow-sm bg-white">
+                    <h2 class="h5 font-weight-800 text-dark mb-2">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> Titik Koordinat Peta
+                    </h2>
+                    <p class="text-muted small mb-3">Latitude: <strong>{{ kost.latitude }}</strong>, Longitude: <strong>{{ kost.longitude }}</strong></p>
+                    <div id="adminReviewMap" style="height: 300px; width: 100%; border-radius: 12px; border: 1px solid #e2e8f0;"></div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: OWNER IDENTITY & MODERATION ACTION BOX -->
+            <div class="col-lg-4">
+                
+                <!-- Owner Info Card -->
+                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
+                    <h2 class="h6 font-weight-800 text-dark mb-3 border-bottom pb-2">
+                        <i class="fas fa-user-shield text-primary mr-1"></i> Identitas Pemilik Kost
+                    </h2>
+                    
+                    {% if owner %}
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.25rem;">
+                            {{ owner.first_name|first|default:owner.username|first|upper }}
+                        </div>
+                        <div>
+                            <strong class="text-dark d-block">{{ owner.get_full_name|default:owner.username }}</strong>
+                            <small class="text-muted">Username: @{{ owner.username }}</small>
+                        </div>
+                    </div>
+
+                    <div class="small mb-2">
+                        <strong class="text-muted d-block">Nomor WhatsApp / HP:</strong>
+                        <a href="https://wa.me/62{{ owner.profile.phone_number|slice:'1:' }}" target="_blank" class="text-success font-weight-bold">
+                            <i class="fab fa-whatsapp mr-1"></i> {{ owner.profile.phone_number|default:"Belum diisi" }}
+                        </a>
+                    </div>
+
+                    <div class="small">
+                        <strong class="text-muted d-block">Alamat Email:</strong>
+                        <span class="text-dark">{{ owner.email }}</span>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary small mb-0">
+                        Listing ini merupakan data bawaan sistem (belum diklaim oleh pemilik perorangan).
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Action Box -->
+                <div class="card border rounded-16 p-4 shadow-sm bg-white sticky-top" style="top: 90px;">
+                    <h2 class="h6 font-weight-800 text-dark mb-3 border-bottom pb-2">
+                        <i class="fas fa-check-double text-primary mr-1"></i> Keputusan Moderasi
+                    </h2>
+
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label font-weight-700 text-dark small text-uppercase">Catatan Verifikasi / Alasan Revisi</label>
+                            <textarea name="admin_notes" class="form-control" rows="4" placeholder="Wajib diisi jika meminta revisi atau menolak pengajuan..."></textarea>
+                            <small class="text-muted d-block mt-1">Catatan ini akan langsung terlihat oleh pemilik kost pada dashboard miliknya.</small>
+                        </div>
+
+                        <!-- 1. Tombol Setujui -->
+                        <button type="submit" name="action" value="approve" class="btn btn-success btn-block font-weight-800 py-2 mb-2 shadow-sm" style="border-radius: 10px;" onclick="return confirm('Apakah Anda yakin ingin MENYETUJUI dan MEMPUBLIKASIKAN kost ini?');">
+                            <i class="fas fa-check mr-1"></i> Setujui & Publikasikan
+                        </button>
+
+                        <!-- 2. Tombol Minta Revisi -->
+                        <button type="submit" name="action" value="revision" class="btn btn-warning btn-block font-weight-800 py-2 mb-2 text-dark shadow-sm" style="border-radius: 10px;" onclick="return confirm('Kembalikan pengajuan ini ke pemilik dengan status PERLU REVISI?');">
+                            <i class="fas fa-pencil-alt mr-1"></i> Minta Revisi Pemilik
+                        </button>
+
+                        <!-- 3. Tombol Tolak -->
+                        <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-block font-weight-700 py-2" style="border-radius: 10px;" onclick="return confirm('Tolak pengajuan listing kost ini?');">
+                            <i class="fas fa-times mr-1"></i> Tolak Pengajuan
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const lat = {{ kost.latitude|default:"-6.1702" }};
+    const lng = {{ kost.longitude|default:"106.7825" }};
+    const kostName = "{{ kost.name|escapejs }}";
+
+    if (typeof L !== 'undefined') {
+        const map = L.map('adminReviewMap').setView([lat, lng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        L.marker([lat, lng]).addTo(map).bindPopup("<strong>" + kostName + "</strong>").openPopup();
+    }
+});
+</script>
+{% endblock %}
