@@ -56,8 +56,8 @@ class GroupAdmin(BaseGroupAdmin, ModelAdmin):
 
 @admin.register(Kost)
 class KostAdmin(ModelAdmin):
-    list_display = ("name", "gender_type", "room_size", "electricity_type", "price", "location", "waiting_list", "no_deposit_required")
-    list_filter = ("gender_type", "electricity_type", "waiting_list", "no_deposit_required")
+    list_display = ("name", "gender_type", "room_size", "electricity_type", "price", "location", "waiting_list", "deposit")
+    list_filter = ("gender_type", "electricity_type", "waiting_list", "deposit")
     search_fields = ("name", "location")
     inlines = [
         KostFacilityInline, 
@@ -98,6 +98,7 @@ class FacultyAdmin(ModelAdmin):
 @admin.register(Facility)
 class FacilityAdmin(ModelAdmin):
     list_display = ("name", "facility_type")
+    list_filter = ("facility_type", )
     search_fields = ("name",)
 
 @admin.register(Cluster)

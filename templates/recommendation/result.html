@@ -32,7 +32,7 @@
             <!-- Active Filter Badges -->
             <div class="pref-summary-tags mt-3">
                 <span class="pref-tag"><i class="fas fa-university mr-1"></i> Kampus: <span id="prefCampus" data-id="{{ campus.id }}">{{ campus.name|default:"-" }}</span></span>
-                <span class="pref-tag"><i class="fas fa-money-bill-wave mr-1"></i> Harga Mulai: <span id="prefPrice">&le; Rp{{ prefs.min_price|floatformat:0 }}</span></span>
+                <span class="pref-tag"><i class="fas fa-money-bill-wave mr-1"></i> Harga Mulai: <span id="prefPrice">&ge; Rp{{ prefs.min_price|floatformat:0 }}</span></span>
                 <span class="pref-tag"><i class="fas fa-route mr-1"></i> Jarak: <span id="prefDistance">{{ prefs.max_distance}} m</span></span>
                 <span class="pref-tag"><i class="fas fa-chart-pie mr-1"></i> Prioritas: <span id="prefWeight">{{ prefs.facilities }}</span></span>
             </div>

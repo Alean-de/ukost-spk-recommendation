@@ -10,7 +10,7 @@ class KostSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'gender_type', 'location', 'address_details',
             'price', 'distance_to_campus_1', 'distance_to_campus_2',
-            'waiting_list', 'no_deposit_required', 'facilities',
+            'waiting_list', 'deposit', 'facilities',
         ]
 
 class HistorySerializer(serializers.ModelSerializer):

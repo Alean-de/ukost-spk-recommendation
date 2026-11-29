@@ -15,20 +15,21 @@ const Storage = {
 
     getFavorites() {
         try {
-            return JSON.parse(localStorage.getItem(this.FAVORITES_KEY)) || [1, 4];
+            const parsed = JSON.parse(localStorage.getItem(this.FAVORITES_KEY));
+            return Array.isArray(parsed) ? parsed.map(String) : [];
         } catch (e) {
-            return [1, 4];
+            return [];
         }
     },
 
     saveFavorites(favorites) {
-        localStorage.setItem(this.FAVORITES_KEY, JSON.stringify(favorites));
+        localStorage.setItem(this.FAVORITES_KEY, JSON.stringify(favorites.map(String)));
         App.updateBadges();
     },
 
     toggleFavorite(kostId) {
         let favorites = this.getFavorites();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = favorites.indexOf(id);
         let added = false;
 
@@ -46,7 +47,7 @@ const Storage = {
     },
 
     isFavorite(kostId) {
-        return this.getFavorites().includes(parseInt(kostId));
+        return this.getFavorites().includes(String(kostId));
     },
 
     getCompareList() {
@@ -54,22 +55,25 @@ const Storage = {
             const raw = localStorage.getItem(this.COMPARE_KEY);
             if (raw !== null) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed)) {
+                    // Filter nilai null/kosong yang mungkin tersisa dari bug sebelumnya
+                    return parsed.filter(item => item !== null && item !== '').map(String);
+                }
             }
-            return [1, 2];
+            return [];
         } catch (e) {
-            return [1, 2];
+            return [];
         }
     },
 
     saveCompareList(list) {
-        localStorage.setItem(this.COMPARE_KEY, JSON.stringify(list));
+        localStorage.setItem(this.COMPARE_KEY, JSON.stringify(list.map(String)));
         App.updateBadges();
     },
 
     addToCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         if (list.includes(id)) {
             Toast.show('Kost ini sudah ada di daftar perbandingan!', 'info');
             return false;
@@ -91,7 +95,7 @@ const Storage = {
 
     removeFromCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = list.indexOf(id);
         if (index > -1) {
             list.splice(index, 1);
@@ -104,7 +108,7 @@ const Storage = {
 
     toggleCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = list.indexOf(id);
         let added = false;
 
@@ -128,7 +132,7 @@ const Storage = {
     },
 
     isCompared(kostId) {
-        return this.getCompareList().includes(parseInt(kostId));
+        return this.getCompareList().includes(String(kostId));
     },
 
     getSearchPrefs() {
@@ -231,23 +235,31 @@ const App = {
     setupNavigation() {
         const navToggle = document.getElementById('navToggle');
         const navMenu = document.getElementById('navMenu');
+        const userDropdown = document.getElementById('userDropdown');
 
         if (navToggle && navMenu) {
-            navToggle.addEventListener('click', () => {
-                const expanded = navToggle.getAttribute('aria-expanded') === 'true';
-                navToggle.setAttribute('aria-expanded', !expanded);
-                navToggle.classList.toggle('active');
-                navMenu.classList.toggle('active');
+            navToggle.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (userDropdown) {
+                    userDropdown.classList.remove('active', 'show');
+                }
+                const isActive = navMenu.classList.toggle('active');
+                navMenu.classList.toggle('show', isActive);
+                navToggle.classList.toggle('active', isActive);
+                navToggle.setAttribute('aria-expanded', isActive ? 'true' : 'false');
             });
         }
 
         // Close on clicking outside
         document.addEventListener('click', (e) => {
-            if (navMenu && navMenu.classList.contains('active')) {
+            if (navMenu && (navMenu.classList.contains('active') || navMenu.classList.contains('show'))) {
                 if (!navMenu.contains(e.target) && !navToggle.contains(e.target)) {
-                    navMenu.classList.remove('active');
-                    navToggle.classList.remove('active');
-                    navToggle.setAttribute('aria-expanded', 'false');
+                    navMenu.classList.remove('active', 'show');
+                    if (navToggle) {
+                        navToggle.classList.remove('active');
+                        navToggle.setAttribute('aria-expanded', 'false');
+                    }
                 }
             }
         });
@@ -256,16 +268,27 @@ const App = {
     setupUserDropdown() {
         const trigger = document.getElementById('userMenuTrigger');
         const dropdown = document.getElementById('userDropdown');
+        const navMenu = document.getElementById('navMenu');
+        const navToggle = document.getElementById('navToggle');
 
         if (trigger && dropdown) {
             trigger.addEventListener('click', (e) => {
+                e.preventDefault();
                 e.stopPropagation();
-                dropdown.classList.toggle('active');
+                if (navMenu) {
+                    navMenu.classList.remove('active', 'show');
+                }
+                if (navToggle) {
+                    navToggle.classList.remove('active');
+                    navToggle.setAttribute('aria-expanded', 'false');
+                }
+                const isOpen = dropdown.classList.toggle('active');
+                dropdown.classList.toggle('show', isOpen);
             });
 
             document.addEventListener('click', (e) => {
                 if (!dropdown.contains(e.target) && !trigger.contains(e.target)) {
-                    dropdown.classList.remove('active');
+                    dropdown.classList.remove('active', 'show');
                 }
             });
         }
