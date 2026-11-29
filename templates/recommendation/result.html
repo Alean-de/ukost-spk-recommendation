@@ -11,12 +11,9 @@
         <div class="container">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
-                    <span class="badge badge-accent mb-2">
-                        <i class="fas fa-check-circle"></i> Hasil Rekomendasi Berbasis SPK
-                    </span>
-                    <h1 class="results-title">Rekomendasi Cerdas Terpilih</h1>
+                    <h1 class="results-title">Rekomendasi Kost Terpilih</h1>
                     <p class="results-subtitle">
-                        5 pilihan kost yang paling sesuai dengan preferensi dan prioritasmu.
+                        Hunian terbaik yang diurutkan berdasarkan kesesuaian kriteria dan prioritas Anda.
                     </p>
                 </div>
                 <div class="header-actions">
@@ -31,15 +28,24 @@
 
             <!-- Active Filter Badges -->
             <div class="pref-summary-tags mt-3">
-                <span class="pref-tag"><i class="fas fa-university mr-1"></i> Kampus: <span id="prefCampus" data-id="{{ campus.id }}">{{ campus.name|default:"-" }}</span></span>
-                <span class="pref-tag"><i class="fas fa-money-bill-wave mr-1"></i> Budget: <span id="prefPrice">&le; Rp{{ prefs.max_price|floatformat:0 }}</span></span>
-                <span class="pref-tag"><i class="fas fa-route mr-1"></i> Jarak: <span id="prefDistance">{{ prefs.max_distance}} m</span></span>
-                <span class="pref-tag"><i class="fas fa-chart-pie mr-1"></i> Prioritas: <span id="prefWeight">{{ prefs.facilities }}</span></span>
+                <span class="pref-tag"><i class="fas fa-university mr-1"></i> Kampus: <span id="prefCampus" data-id="{{ campus.id }}">{{ campus.name|default:"UKRIDA Kampus 1 Tanjung Duren" }}</span></span>
+                <span class="pref-tag"><i class="fas fa-money-bill-wave mr-1"></i> Budget: <span id="prefPrice">&le; Rp{{ prefs.max_price|floatformat:0|default:"2.500.000" }}</span></span>
+                <span class="pref-tag"><i class="fas fa-route mr-1"></i> Jarak: <span id="prefDistance">{{ prefs.max_distance|default:"3000" }} m</span></span>
+                <span class="pref-tag"><i class="fas fa-chart-pie mr-1"></i> Fasilitas: <span id="prefWeight">{% if selected_facilities_names %}{{ selected_facilities_names|join:", " }}{% else %}Semua Fasilitas{% endif %}</span></span>
             </div>
         </div>
     </div>
 
     <div class="container mt-4 mb-5">
+        {% if is_fallback %}
+        <div class="alert alert-info d-flex align-items-center gap-3 mb-4 p-3 rounded" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;">
+            <i class="fas fa-info-circle fa-lg text-primary"></i>
+            <div>
+                <strong class="d-block mb-1">Rekomendasi Alternatif Ditemukan</strong>
+                <span class="text-small">{{ fallback_reason }} Hasil di bawah tetap diperingkatkan secara akurat menggunakan metode TOPSIS sesuai bobot prioritas Anda.</span>
+            </div>
+        </div>
+        {% endif %}
         
         <!-- Filter and Sort Bar -->
         <div class="results-toolbar">
@@ -77,22 +83,20 @@
             {% for k in recommended %}
             <div class="kost-card result-card" data-id="{{ k.id }}" data-room-type="{{ k.room_type }}" data-price="{{ k.price }}" data-distance="{{ k.distance }}" data-score="{{ k.score }}">
                 
-                <div class="kost-card-img-wrapper">
-                    <div class="kost-card-img-placeholder">
-                        <i class="fas fa-building fa-3x text-muted"></i>
-                    </div>
+                <div class="kost-card-img-wrapper" style="position: relative; height: 190px; overflow: hidden; background: #0f172a;">
+                    <img src="{{ k.kost.get_display_image }}" alt="{{ k.kost.name }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy">
                     
                     {% if forloop.first %}
-                    <span class="badge-rank rank-1"><i class="fas fa-crown mr-1"></i> REKOMENDASI UTAMA</span>
+                    <span class="badge-rank rank-1" style="z-index: 2;"><i class="fas fa-crown mr-1"></i> REKOMENDASI UTAMA</span>
                     {% else %}
-                    <span class="badge-rank rank-{{ forloop.counter }}">#{{ forloop.counter }}</span>
+                    <span class="badge-rank rank-{{ forloop.counter }}" style="z-index: 2;">#{{ forloop.counter }}</span>
                     {% endif %}
                     
-                    <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ k.id }}" title="Simpan ke Favorit">
+                    <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ k.id }}" title="Simpan ke Favorit" style="z-index: 2;">
                         <i class="far fa-heart"></i>
                     </button>
                     
-                    <span class="badge-type">{{ k.room_type }}</span>
+                    <span class="badge-type" style="z-index: 2;">{{ k.room_type }}</span>
                 </div>
 
                 <div class="kost-card-body">
@@ -137,7 +141,7 @@
                         </div>
                         <ul class="text-small text-muted mb-0 pl-3">
                             <li>Harga sesuai budget mahasiswa ({{ k.price_display }})</li>
-                            <li>Jarak sangat dekat ke kampus ({{ k.distance }} km)</li>
+                            <li>Jarak sangat dekat ke kampus ({{ k.distance }} m)</li>
                             <li>Wi-Fi cepat {{ k.wifi_speed|default:"tersedia" }}</li>
                             <li>Kamar mandi dalam &amp; AC aktif</li>
                         </ul>
@@ -375,6 +379,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target === spkModal) spkModal.classList.remove('show');
         });
     }
+
+    // Initial render
+    renderList();
 });
 </script>
 {% endblock %}

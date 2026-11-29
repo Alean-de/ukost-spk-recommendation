@@ -48,22 +48,61 @@
                     </div>
                 </div>
 
-                <!-- Facilities Grid -->
-                <div class="facilities-grid mb-5">
-                    {% for item in facilities %}
-                    <label class="facility-checkbox-card" for="fac_{{ item.id }}">
-                        <input type="checkbox" id="fac_{{ item.id }}" name="facilities" value="{{ item.id }}" class="facility-input">
-                        <div class="facility-card-inner">
-                            <div class="facility-icon">
-                                <i class="{{ item.icon }}"></i>
+                <!-- 1. Fasilitas Kamar (Pribadi) -->
+                <div class="mb-4">
+                    <h3 class="h6 font-weight-800 text-primary text-uppercase mb-3 d-flex align-items-center gap-2">
+                        <i class="fas fa-bed"></i> Fasilitas Kamar (Pribadi)
+                    </h3>
+                    <div class="facilities-grid mb-4">
+                        {% for item in facilities_pribadi %}
+                        <label class="facility-checkbox-card" for="fac_{{ item.id }}">
+                            <input type="checkbox" id="fac_{{ item.id }}" name="facilities" value="{{ item.id }}" class="facility-input">
+                            <div class="facility-card-inner">
+                                <div class="facility-icon">
+                                    <i class="{{ item.icon }}"></i>
+                                </div>
+                                <span class="facility-name">{{ item.name }}</span>
+                                <div class="facility-check-indicator">
+                                    <i class="fas fa-check"></i>
+                                </div>
                             </div>
-                            <span class="facility-name">{{ item.name }}</span>
-                            <div class="facility-check-indicator">
-                                <i class="fas fa-check"></i>
+                        </label>
+                        {% empty %}
+                            {% for item in facilities %}
+                            <label class="facility-checkbox-card" for="fac_{{ item.id }}">
+                                <input type="checkbox" id="fac_{{ item.id }}" name="facilities" value="{{ item.id }}" class="facility-input">
+                                <div class="facility-card-inner">
+                                    <div class="facility-icon"><i class="{{ item.icon }}"></i></div>
+                                    <span class="facility-name">{{ item.name }}</span>
+                                    <div class="facility-check-indicator"><i class="fas fa-check"></i></div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 2. Fasilitas Bersama (Umum) -->
+                <div class="mb-5">
+                    <h3 class="h6 font-weight-800 text-primary text-uppercase mb-3 d-flex align-items-center gap-2">
+                        <i class="fas fa-users"></i> Fasilitas Bersama (Umum)
+                    </h3>
+                    <div class="facilities-grid mb-4">
+                        {% for item in facilities_umum %}
+                        <label class="facility-checkbox-card" for="fac_{{ item.id }}">
+                            <input type="checkbox" id="fac_{{ item.id }}" name="facilities" value="{{ item.id }}" class="facility-input">
+                            <div class="facility-card-inner">
+                                <div class="facility-icon">
+                                    <i class="{{ item.icon }}"></i>
+                                </div>
+                                <span class="facility-name">{{ item.name }}</span>
+                                <div class="facility-check-indicator">
+                                    <i class="fas fa-check"></i>
+                                </div>
                             </div>
-                        </div>
-                    </label>
-                    {% endfor %}
+                        </label>
+                        {% endfor %}
+                    </div>
                 </div>
 
                 <!-- Custom Facilities Input Box -->

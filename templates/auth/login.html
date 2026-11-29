@@ -28,8 +28,7 @@
         <!-- Left Branding Banner -->
         <div class="auth-banner">
             <div class="auth-banner-content">
-                <span class="badge badge-accent mb-3"><i class="fas fa-graduation-cap"></i> Khusus Mahasiswa UKRIDA</span>
-                <h2>Temukan Kost Ideal Sesuai Kebutuhanmu</h2>
+                <h2>Temukan Kost Ideal Sesuai Kebutuhan</h2>
                 <p>Sistem Pendukung Keputusan (SPK) cerdas yang menganalisis harga, jarak, dan fasilitas untuk merekomendasikan kost terbaik di sekitar kampus.</p>
                 
                 <div class="auth-features">
@@ -53,7 +52,7 @@
         <div class="auth-form-card">
             <div class="auth-header">
                 <h1 class="auth-title">Selamat Datang Kembali</h1>
-                <p class="auth-subtitle">Masuk dengan NIM dan kata sandi akun mahasiswa Anda</p>
+                <p class="auth-subtitle">Masuk untuk Mahasiswa, Pemilik Kost, dan Administrator</p>
             </div>
 
             {% if messages %}
@@ -82,19 +81,19 @@
                 </button>
 
                 <div class="auth-divider">
-                    <span>atau masuk dengan NIM & Kata Sandi</span>
+                    <span>atau masuk dengan akun terdaftar</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="nim" class="form-label">Nomor Induk Mahasiswa (NIM) <span class="text-danger">*</span></label>
+                    <label for="nim" class="form-label">NIM / Username / Email <span class="text-danger">*</span></label>
                     <div class="input-icon-wrapper">
-                        <i class="fas fa-id-card input-icon"></i>
+                        <i class="fas fa-user input-icon"></i>
                         {{ form.nim }}
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="campus_select" class="form-label">Kampus UKRIDA</label>
+                    <label for="campus_select" class="form-label">Kampus UKRIDA <small class="text-muted font-weight-normal">(Wajib untuk Mahasiswa)</small></label>
                     <div class="input-icon-wrapper">
                         <i class="fas fa-university input-icon"></i>
                         {{ form.university }}

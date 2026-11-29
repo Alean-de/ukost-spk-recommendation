@@ -360,3 +360,127 @@ class ProfileManagementTests(BaseTestCase):
 
         self.detail.refresh_from_db()
         self.assertFalse(bool(self.detail.avatar))
+
+
+class OwnerAndAdminFlowTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        # Owner User
+        self.owner_user = User.objects.create_user(username='pemilik_budi', password='password123', first_name='Budi', last_name='Santoso')
+        self.owner_detail = UserDetail.objects.create(
+            user=self.owner_user,
+            role=UserDetail.UserRole.PEMILIK,
+            phone_number='081299887766',
+            nim='OWNER-BUDI'
+        )
+
+        # Admin Staff User
+        self.admin_user = User.objects.create_user(username='admin_web', password='adminpass123', is_staff=True)
+        self.admin_detail = UserDetail.objects.create(
+            user=self.admin_user,
+            role=UserDetail.UserRole.ADMIN,
+            nim='ADMIN-001'
+        )
+
+        self.owner_client = Client()
+        self.owner_client.login(username='pemilik_budi', password='password123')
+
+        self.admin_client = Client()
+        self.admin_client.login(username='admin_web', password='adminpass123')
+
+    def test_owner_dashboard_denied_for_students(self):
+        # self.client is logged in as regular student 'tester'
+        res = self.client.get('/owner/', follow=True)
+        self.assertIn(res.status_code, (200, 302))
+        self.assertNotEqual(res.resolver_match.url_name, 'owner_dashboard')
+
+    def test_owner_dashboard_allowed_for_owner(self):
+        res = self.owner_client.get('/owner/')
+        self.assertEqual(res.status_code, 200)
+        self.assertTemplateUsed(res, 'owner/dashboard.html')
+
+    def test_owner_create_kost(self):
+        res = self.owner_client.post('/owner/kost/tambah/', {
+            'name': 'Kost Melati Owner',
+            'gender_type': 'Putri',
+            'price': 1600000,
+            'deposit': 500000,
+            'room_size': '3.5 x 4 m',
+            'room_available': 3,
+            'room_total': 8,
+            'location': 'Tanjung Duren',
+            'address_details': 'Jl. Apel Manis No. 22',
+            'city': 'Jakarta Barat',
+            'district': 'Tanjung Duren Utara',
+            'latitude': -6.1688,
+            'longitude': 106.7830,
+            'distance_to_campus_1': 600,
+            'distance_to_campus_2': 3100,
+            'facilities': [self.wifi.id, self.ac.id],
+            'submit_action': 'publish',
+        }, follow=True)
+
+        self.assertEqual(res.status_code, 200)
+        created_kost = Kost.objects.filter(name='Kost Melati Owner').first()
+        self.assertIsNotNone(created_kost)
+        self.assertEqual(created_kost.owner, self.owner_user)
+        self.assertEqual(created_kost.status, Kost.KostStatus.MENUNGGU)
+
+    def test_admin_moderasi_approve_kost(self):
+        new_kost = Kost.objects.create(
+            id='K_REV_TEST',
+            name='Kost Menunggu Test',
+            owner=self.owner_user,
+            status=Kost.KostStatus.MENUNGGU,
+            price=1200000,
+            distance_to_campus_1=700,
+            distance_to_campus_2=3000,
+        )
+
+        res = self.admin_client.post(f'/admin-moderasi/{new_kost.id}/review/', {
+            'action': 'approve',
+            'admin_notes': 'Data dan sertifikat kepemilikan terverifikasi.',
+        }, follow=True)
+
+        self.assertEqual(res.status_code, 200)
+        new_kost.refresh_from_db()
+        self.assertEqual(new_kost.status, Kost.KostStatus.DISETUJUI)
+
+    def test_admin_moderasi_revision_kost(self):
+        new_kost = Kost.objects.create(
+            id='K_REV_TEST2',
+            name='Kost Perlu Revisi',
+            owner=self.owner_user,
+            status=Kost.KostStatus.MENUNGGU,
+            price=1400000,
+            distance_to_campus_1=900,
+            distance_to_campus_2=3200,
+        )
+
+        res = self.admin_client.post(f'/admin-moderasi/{new_kost.id}/review/', {
+            'action': 'revision',
+            'admin_notes': 'Foto kamar mandi belum jelas, mohon perbarui.',
+        }, follow=True)
+
+        self.assertEqual(res.status_code, 200)
+        new_kost.refresh_from_db()
+        self.assertEqual(new_kost.status, Kost.KostStatus.REVISI)
+        self.assertIn('Foto kamar mandi', new_kost.admin_notes)
+
+    def test_browse_kost_filters_and_views(self):
+        # Test browse view rendering
+        res_grid = self.client.get('/cari-kost/eksplorasi/?view=grid')
+        self.assertEqual(res_grid.status_code, 200)
+        self.assertTemplateUsed(res_grid, 'search/browse.html')
+
+        res_list = self.client.get('/cari-kost/eksplorasi/?view=list&room_type=Putri')
+        self.assertEqual(res_list.status_code, 200)
+        self.assertTemplateUsed(res_list, 'search/browse.html')
+
+    def test_facilities_categorization(self):
+        pribadi = Facility.objects.create(name='TV Pribadi', category=Facility.Category.PRIBADI)
+        umum = Facility.objects.create(name='CCTV 24 Jam', category=Facility.Category.UMUM)
+
+        self.assertEqual(pribadi.category, 'pribadi')
+        self.assertEqual(umum.category, 'umum')
+

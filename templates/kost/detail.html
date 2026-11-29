@@ -4,323 +4,354 @@
 {% block title %}{{ kost.name }}{% endblock %}
 
 {% block content %}
-<div class="detail-page-wrapper pb-5">
+<div class="detail-page-wrapper pb-5" style="background: #f8fafc; min-height: 100vh;">
     
-    <!-- Top Breadcrumb & Next/Prev Bar -->
-    <div class="detail-top-nav bg-white border-bottom py-3">
+    <!-- Top Breadcrumb & Navigation -->
+    <div class="bg-white border-bottom py-2">
         <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <nav class="breadcrumb-nav text-small">
-                <a href="{% url 'home' %}" class="text-muted"><i class="fas fa-home"></i> Beranda</a>
-                <span class="mx-2 text-muted">/</span>
-                <a href="{% url 'rekomendasi' %}" class="text-muted">Hasil Rekomendasi</a>
-                <span class="mx-2 text-muted">/</span>
+            <nav class="breadcrumb-nav text-small" style="font-size: 0.8125rem;">
+                <a href="{% url 'home' %}" class="text-muted text-decoration-none">Beranda</a>
+                <span class="mx-1 text-muted">/</span>
+                <a href="{% url 'browse_kost' %}" class="text-muted text-decoration-none">Cari Kost</a>
+                <span class="mx-1 text-muted">/</span>
                 <span class="font-weight-600 text-dark">{{ kost.name }}</span>
             </nav>
 
             <div class="detail-prev-next-links">
                 {% if prev_kost %}
-                <a href="{% url 'detail_kost' prev_kost.id %}" class="btn btn-sm btn-outline-secondary">
-                    <i class="fas fa-chevron-left mr-1"></i> Kost Sebelumnya
+                <a href="{% url 'detail_kost' prev_kost.id %}" class="btn btn-xs btn-outline-secondary" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                    <i class="fas fa-chevron-left mr-1"></i> Sebelumnya
                 </a>
                 {% endif %}
                 {% if next_kost %}
-                <a href="{% url 'detail_kost' next_kost.id %}" class="btn btn-sm btn-outline-secondary">
-                    Kost Berikutnya <i class="fas fa-chevron-right ml-1"></i>
+                <a href="{% url 'detail_kost' next_kost.id %}" class="btn btn-xs btn-outline-secondary" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                    Berikutnya <i class="fas fa-chevron-right ml-1"></i>
                 </a>
                 {% endif %}
             </div>
         </div>
     </div>
 
-    <div class="container mt-4">
-        <div class="detail-layout-grid">
-            
-            <!-- Main Left Content -->
-            <div class="detail-main-col">
-                
-                <!-- Gallery Showcase -->
-                <div class="detail-gallery-card mb-4">
-                    <div class="main-gallery-view" id="mainGalleryView">
-                        <div class="gallery-placeholder text-center p-4" id="galleryMainDisplay">
-                            <i class="fas fa-bed fa-4x text-muted mb-2" id="galleryMainIcon"></i>
-                            <span class="text-muted font-weight-500 d-block" id="galleryMainCaption">Foto {{ kost.name }}</span>
-                        </div>
-                    </div>
+    <div class="container mt-3">
+        
+        <!-- Header Info Row -->
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+                    <span class="badge" style="font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; {% if kost.gender_type == 'Putri' %}background: #fff1f2; color: #be123c; border: 1px solid #ffe4e6;{% elif kost.gender_type == 'Putra' %}background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #d1fae5;{% endif %}">
+                        Kost {{ kost.get_gender_type_display|default:kost.gender_type }}
+                    </span>
+                    <span class="badge" style="font-size: 0.72rem; font-weight: 500; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 2px 8px; border-radius: 4px;">
+                        Terverifikasi
+                    </span>
+                    {% if kost.no_deposit_required %}
+                    <span class="badge" style="font-size: 0.72rem; font-weight: 500; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 2px 8px; border-radius: 4px;">
+                        Bebas Deposit
+                    </span>
+                    {% endif %}
                 </div>
-
-                <!-- Basic Info Card -->
-                <div class="card p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div>
-                            <h1 class="detail-title">{{ kost.name }}</h1>
-                        </div>
-                        <div class="detail-rating-box text-right">
-                            <div class="d-flex align-items-center justify-content-end text-accent font-weight-bold" style="font-size: 1.25rem;">
-                                <i class="fas fa-star mr-1"></i> {{ kost.rating }}
-                            </div>
-                            <small class="text-muted">Berdasarkan ulasan mahasiswa</small>
-                        </div>
-                    </div>
-
-                    <p class="detail-address text-muted mb-3">
-                        <i class="fas fa-map-marker-alt text-primary mr-1"></i> {{ kost.address }}
-                    </p>
-
-                    <!-- Proximity Info -->
-                    <div class="proximity-banner p-3 rounded mb-3 bg-light d-flex align-items-center flex-wrap gap-4">
-                        <div>
-                            <small class="text-muted d-block">Jarak ke Kampus UKRIDA:</small>
-                            <strong class="text-primary"><i class="fas fa-route mr-1"></i> {{ kost.distance }} km</strong>
-                        </div>
-                        <div>
-                            <small class="text-muted d-block">Estimasi Jalan Kaki:</small>
-                            <strong><i class="fas fa-walking mr-1"></i> &plusmn; {{ kost.distance|floatformat:0|default:"1"|add:"12" }} Menit</strong>
-                        </div>
-                        <div>
-                            <small class="text-muted d-block">Estimasi Motor / Ojek:</small>
-                            <strong><i class="fas fa-motorcycle mr-1"></i> &plusmn; 4-6 Menit</strong>
-                        </div>
-                    </div>
-
-                    <h3 class="h5 font-weight-600 mb-2">Deskripsi Kost</h3>
-                    <p class="text-muted">{{ kost.description }}</p>
-                </div>
-
-                <!-- Section: Analisis Data Rekomendasi (Wireframe Required) -->
-                <div class="card p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div>
-                            <h3 class="h5 font-weight-600 mb-1">
-                                <i class="fas fa-chart-bar text-primary mr-2"></i> Analisis Data Rekomendasi
-                            </h3>
-                            <p class="text-muted text-small mb-0">Kenapa Kost Ini Cocok Untuk Kebutuhanmu?</p>
-                        </div>
-                        <span class="badge badge-success px-3 py-2 font-weight-bold">
-                            <i class="fas fa-check-double mr-1"></i> Status: 6 dari 6 Variabel Terpenuhi
-                        </span>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm mb-0">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>Kriteria Pengujian</th>
-                                    <th>Preferensi Mahasiswa</th>
-                                    <th>Spesifikasi Kost Ini</th>
-                                    <th>Status Kesesuaian</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Harga Sewa</strong></td>
-                                    <td>&le; Rp1.500.000 / bulan</td>
-                                    <td><strong>{{ kost.price_display }}</strong> / bulan</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Sesuai Budget</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Jarak ke Kampus</strong></td>
-                                    <td>&le; 3.0 km</td>
-                                    <td><strong>{{ kost.distance }} km</strong></td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Radius Dekat</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Koneksi Internet</strong></td>
-                                    <td>Wajib Ada</td>
-                                    <td>{{ kost.wifi_speed|default:"Wi-Fi Cepat" }}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Terpenuhi</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Kamar Mandi</strong></td>
-                                    <td>Kamar Mandi Dalam</td>
-                                    <td>{% if kost.bathroom %}Kamar Mandi Dalam{% else %}Luar Bersama{% endif %}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Sesuai</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Keamanan</strong></td>
-                                    <td>CCTV &amp; Penjaga</td>
-                                    <td>{% if kost.security %}Security 24 Jam &amp; CCTV{% else %}Aman Lingkungan{% endif %}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Terjamin</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Tipe Hunian</strong></td>
-                                    <td>Sesuai Gender</td>
-                                    <td>Kost {{ kost.room_type }}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Cocok</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Facilities Detailed Section -->
-                <div class="card p-4 mb-4">
-                    <h3 class="h5 font-weight-600 mb-3"><i class="fas fa-th-large text-primary mr-2"></i> Fasilitas Lengkap</h3>
-                    
-                    <div class="facilities-detail-grid">
-                        {% for f in kost.facilities %}
-                        <div class="facility-detail-item">
-                            <i class="fas fa-check-circle text-success mr-2"></i>
-                            <span>{{ f }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <!-- Kost Rules & Specifications -->
-                <div class="card p-4 mb-4">
-                    <h3 class="h5 font-weight-600 mb-3"><i class="fas fa-clipboard-list text-primary mr-2"></i> Spesifikasi & Aturan Kost</h3>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <h4 class="h6 font-weight-bold text-muted mb-2">Spesifikasi Kamar:</h4>
-                            <ul class="spec-list">
-                                <li><strong>Ukuran Kamar:</strong> {{ kost.room_size }}</li>
-                                <li><strong>Kamar Mandi:</strong> {% if kost.bathroom %}Dalam Kamar{% else %}Luar / Bersama{% endif %}</li>
-                                <li><strong>Pendingin Ruangan:</strong> {% if kost.ac %}AC Split{% else %}Kipas Angin{% endif %}</li>
-                                <li><strong>Kecepatan Internet:</strong> {{ kost.wifi_speed|default:"Wi-Fi Cepat" }}</li>
-                                <li><strong>Biaya Listrik:</strong> {% if kost.electricity_included %}Termasuk dalam sewa bulanan{% else %}Token mandiri per kamar{% endif %}</li>
-                            </ul>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <h4 class="h6 font-weight-bold text-muted mb-2">Peraturan & Ketertiban:</h4>
-                            <ul class="rules-list">
-                                {% for r in kost.rules %}
-                                <li><i class="fas fa-info-circle text-primary mr-1"></i> {{ r }}</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
+                <h1 class="h3 font-weight-700 text-dark mb-1">{{ kost.name }}</h1>
+                <p class="text-muted mb-0" style="font-size: 0.875rem;">
+                    <i class="fas fa-map-marker-alt text-muted mr-1"></i> 
+                    {{ kost.address_details|default:kost.location }}, {{ kost.district|default:"Tanjung Duren" }}, {{ kost.city|default:"Jakarta Barat" }}
+                </p>
             </div>
 
-            <!-- Sidebar Right Column (Sticky) -->
-            <div class="detail-sidebar-col">
-                
-                <!-- Pricing & Booking Card -->
-                <div class="card detail-action-card sticky-sidebar p-4 mb-4">
-                    <div class="price-header mb-3">
-                        <span class="text-muted text-small d-block">Harga Sewa Bulanan</span>
-                        <div class="detail-price-main">
-                            <span class="price-num">{{ kost.price_display }}</span>
-                            <span class="price-unit">/ bulan</span>
-                        </div>
-                        <div class="deposit-note text-small text-muted mt-1">
-                            Deposit Awal: <strong>{{ kost.deposit_display }}</strong> (dapat dikembalikan)
-                        </div>
-                    </div>
-
-                    <!-- SPK Match Highlight -->
-                    <div class="spk-score-card mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="font-weight-600">Skor Kecocokan SPK:</span>
-                            <span class="score-badge-large">{{ kost.score }}% Skor Cocok</span>
-                        </div>
-                        <div class="progress-bar-container mb-3">
-                            <div class="progress-bar-fill" style="width: {{ kost.score }}%;"></div>
-                        </div>
-
-                        <!-- Score breakdown table with all 5 criteria + total -->
-                        <div class="score-breakdown-table text-small">
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kesesuaian Harga</span>
-                                <strong>{{ kost.scores.harga }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kelengkapan Fasilitas</span>
-                                <strong>{{ kost.scores.fasilitas }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kedekatan Jarak</span>
-                                <strong>{{ kost.scores.jarak }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Tingkat Keamanan</span>
-                                <strong>{{ kost.scores.keamanan }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Rating &amp; Kebersihan</span>
-                                <strong>{{ kost.scores.rating }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between pt-2 font-weight-bold text-primary">
-                                <span>Total Skor Rekomendasi</span>
-                                <span>{{ kost.score }}.0%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Primary Actions Stack -->
-                    <div class="action-buttons-stack">
-                        <a href="https://wa.me/6281234567890?text=Halo%20{{ kost.owner_name|urlencode }},%20saya%20mahasiswa%20UKRIDA%20tertarik%20dengan%20kost%20{{ kost.name|urlencode }}" target="_blank" class="btn btn-success btn-block btn-lg mb-2">
-                            <i class="fab fa-whatsapp mr-2"></i> Hubungi Pemilik Kost
-                        </a>
-                        
-                        <div class="btn-group-row d-flex gap-2 mb-2">
-                            <button class="btn btn-outline-primary btn-block btn-favorite" data-action="toggle-favorite" data-id="{{ kost.id }}">
-                                <i class="far fa-heart mr-1"></i> Simpan
-                            </button>
-                            <button class="btn btn-outline-secondary btn-block btn-compare" data-action="toggle-compare" data-id="{{ kost.id }}">
-                                <i class="fas fa-columns mr-1"></i> Bandingkan
-                            </button>
-                        </div>
-
-                        <button class="btn btn-outline-info btn-block" id="btnShareKost">
-                            <i class="fas fa-share-alt mr-1"></i> Bagikan Kost
-                        </button>
-                    </div>
-
-                    <!-- Owner Profile -->
-                    <div class="owner-contact-box mt-4 pt-3 border-top">
-                        <div class="d-flex align-items-center">
-                            <div class="owner-avatar mr-3">
-                                <i class="fas fa-user-tie fa-2x text-primary"></i>
-                            </div>
-                            <div>
-                                <small class="text-muted d-block">Pengelola / Pemilik Kost:</small>
-                                <strong>{{ kost.owner_name }}</strong>
-                                <div class="text-small text-muted">{{ kost.owner_phone }}</div>
-                            </div>
-                        </div>
-                    </div>
-
+            <!-- Rating Box -->
+            <div class="bg-white border rounded-6 p-2 px-3 text-right" style="min-width: 120px;">
+                <div class="d-flex align-items-center justify-content-end text-warning font-weight-700" style="font-size: 1.15rem;">
+                    <i class="fas fa-star mr-1"></i> {{ kost.rating|default:"4.8" }}
                 </div>
-
+                <small class="text-muted d-block font-weight-500" style="font-size: 0.72rem;">Rating Mahasiswa</small>
             </div>
-
         </div>
 
-        <!-- Similar Kost Section -->
-        <div class="similar-kost-section mt-5">
-            <h2 class="h4 font-weight-bold mb-4">Kost Serupa di Sekitar Area</h2>
-            <div class="kost-grid">
-                {% for sk in similar_kost %}
-                <div class="kost-card">
-                    <div class="kost-card-img-wrapper">
-                        <div class="kost-card-img-placeholder">
-                            <i class="fas fa-home fa-3x text-muted"></i>
-                        </div>
-                        <span class="badge-type">{{ sk.room_type }}</span>
-                        <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ sk.id }}">
-                            <i class="far fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="kost-card-body">
-                        <div class="kost-card-score-row">
-                            <span class="match-score"><span class="score-num">{{ sk.score }}%</span> Cocok</span>
-                            <span class="kost-rating"><i class="fas fa-star text-accent"></i> {{ sk.rating }}</span>
-                        </div>
-                        <h3 class="kost-card-title"><a href="{% url 'detail_kost' sk.id %}">{{ sk.name }}</a></h3>
-                        <p class="kost-card-location"><i class="fas fa-map-marker-alt text-primary"></i> {{ sk.distance }} km dari UKRIDA</p>
-                        <div class="kost-card-footer">
-                            <div class="kost-price">
-                                <span class="price-amount">{{ sk.price_display }}</span>
+        <!-- 2-Column Grid Layout: Gallery & Details (Left) + Sticky Booking (Right) -->
+        <div class="row">
+            
+            <!-- LEFT COLUMN: PHOTO GALLERY & SPECIFICATIONS -->
+            <div class="col-lg-8 mb-4">
+                
+                <!-- Photo Gallery Showcase -->
+                <div class="border rounded-8 overflow-hidden mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <div style="position: relative; width: 100%; height: 380px; background: #0f172a;">
+                        {% if is_db_kost %}
+                            <img src="{{ kost.get_display_image }}" alt="{{ kost.name }}" id="mainHeroPhoto" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <div class="d-flex flex-column align-items-center justify-content-center h-100 text-white">
+                                <i class="fas fa-building fa-4x mb-2 text-light opacity-50"></i>
+                                <span class="font-weight-600">Foto {{ kost.name }}</span>
                             </div>
-                            <a href="{% url 'detail_kost' sk.id %}" class="btn btn-primary btn-sm">Detail</a>
+                        {% endif %}
+                        <div style="position: absolute; bottom: 12px; left: 12px; background: rgba(15, 23, 42, 0.82); color: #fff; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 500;">
+                            Foto Terverifikasi
                         </div>
                     </div>
                 </div>
-                {% endfor %}
+
+                <!-- Proximity & Campus Proximity Card -->
+                <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <h2 class="h6 font-weight-700 text-dark mb-2">
+                        Akses & Jarak ke Kampus UKRIDA
+                    </h2>
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2 mb-md-0">
+                            <div class="p-2 px-3 rounded-6 border bg-light">
+                                <small class="text-muted d-block font-weight-600 text-uppercase" style="font-size: 0.7rem;">Kampus 1 Tanjung Duren</small>
+                                <strong class="text-primary font-weight-700" style="font-size: 1.15rem;">
+                                    {% if is_db_kost %}{{ kost.distance_to_campus_1 }} meter{% else %}{{ kost.distance }} km{% endif %}
+                                </strong>
+                                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                                    &plusmn; 8-12 menit jalan kaki
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-2 px-3 rounded-6 border bg-light">
+                                <small class="text-muted d-block font-weight-600 text-uppercase" style="font-size: 0.7rem;">Kampus 2 Kedoya</small>
+                                <strong class="text-dark font-weight-700" style="font-size: 1.15rem;">
+                                    {% if is_db_kost %}{{ kost.distance_to_campus_2 }} meter{% else %}2.8 km{% endif %}
+                                </strong>
+                                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                                    &plusmn; 6-10 menit berkendara
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key Specifications Grid -->
+                <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <h2 class="h6 font-weight-700 text-dark mb-3">
+                        Spesifikasi Kamar & Bangunan
+                    </h2>
+                    <div class="kost-specs-grid">
+                        <div class="kost-spec-card">
+                            <div class="kost-spec-icon"><i class="fas fa-vector-square"></i></div>
+                            <div class="kost-spec-info">
+                                <small>Dimensi Kamar</small>
+                                <strong>{{ kost.room_size|default:"3.5 x 4 m" }}</strong>
+                            </div>
+                        </div>
+                        <div class="kost-spec-card">
+                            <div class="kost-spec-icon"><i class="fas fa-door-open"></i></div>
+                            <div class="kost-spec-info">
+                                <small>Ketersediaan</small>
+                                <strong class="text-success">{{ kost.room_available|default:"2" }} Kamar Kosong</strong>
+                            </div>
+                        </div>
+                        <div class="kost-spec-card">
+                            <div class="kost-spec-icon"><i class="fas fa-bolt"></i></div>
+                            <div class="kost-spec-info">
+                                <small>Listrik</small>
+                                <strong>{% if kost.electricity_included %}Termasuk Listrik{% else %}Token Pribadi{% endif %}</strong>
+                            </div>
+                        </div>
+                        <div class="kost-spec-card">
+                            <div class="kost-spec-icon"><i class="fas fa-key"></i></div>
+                            <div class="kost-spec-info">
+                                <small>Akses Gerbang</small>
+                                <strong>24 Jam</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="h6 font-weight-600 text-dark mb-1">Deskripsi</h3>
+                    <p class="text-muted mb-0" style="line-height: 1.6; font-size: 0.875rem;">
+                        {{ kost.description|default:"Kost nyaman, bersih, dan strategis dekat dengan kampus UKRIDA. Cocok untuk mahasiswa yang menginginkan lingkungan belajar yang kondusif, tenang, dan dekat dengan fasilitas umum seperti minimarket, warung makan, dan transportasi umum." }}
+                    </p>
+                </div>
+
+                <!-- Structured Facilities Section (Pribadi vs Umum) -->
+                <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <h2 class="h6 font-weight-700 text-dark mb-3">
+                        Daftar Fasilitas
+                    </h2>
+
+                    <!-- 1. Fasilitas Kamar (Pribadi) -->
+                    <div class="facility-category-box">
+                        <div class="fac-cat-title">
+                            <span>Fasilitas Kamar (Pribadi)</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% if is_db_kost %}
+                                {% for fac in kost.facilities_pribadi %}
+                                    <div class="fac-item-pill-detailed">
+                                        <i class="{{ fac.icon }}"></i>
+                                        <span>{{ fac.name }}</span>
+                                    </div>
+                                {% empty %}
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-snowflake"></i> AC</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-bed"></i> Kasur Springbed</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-door-closed"></i> Lemari Pakaian</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-laptop"></i> Meja Belajar</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-shower"></i> Kamar Mandi Dalam</div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="fac-item-pill-detailed"><i class="fas fa-snowflake"></i> AC</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-bed"></i> Kasur & Bantal</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-shower"></i> Kamar Mandi Dalam</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-laptop"></i> Meja & Kursi Belajar</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- 2. Fasilitas Bersama (Umum) -->
+                    <div class="facility-category-box mb-0">
+                        <div class="fac-cat-title">
+                            <span>Fasilitas Bersama (Umum)</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% if is_db_kost %}
+                                {% for fac in kost.facilities_umum %}
+                                    <div class="fac-item-pill-detailed">
+                                        <i class="{{ fac.icon }}"></i>
+                                        <span>{{ fac.name }}</span>
+                                    </div>
+                                {% empty %}
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-wifi"></i> Wi-Fi Fiber Optic</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-motorcycle"></i> Area Parkir Motor</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-utensils"></i> Dapur Bersama</div>
+                                    <div class="fac-item-pill-detailed"><i class="fas fa-video"></i> CCTV 24 Jam</div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="fac-item-pill-detailed"><i class="fas fa-wifi"></i> Wi-Fi Internet</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-motorcycle"></i> Parkir Motor</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-utensils"></i> Dapur Bersama</div>
+                                <div class="fac-item-pill-detailed"><i class="fas fa-video"></i> CCTV & Keamanan</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- House Rules (Aturan Kost) -->
+                <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <h2 class="h6 font-weight-700 text-dark mb-2">
+                        Peraturan & Tata Tertib
+                    </h2>
+                    <ul class="list-unstyled mb-0" style="font-size: 0.875rem;">
+                        {% if is_db_kost and kost.rules_list %}
+                            {% for rule in kost.rules_list %}
+                            <li class="d-flex align-items-center gap-2 mb-1 text-dark">
+                                <i class="fas fa-check text-primary" style="font-size: 0.75rem;"></i> {{ rule }}
+                            </li>
+                            {% endfor %}
+                        {% else %}
+                            <li class="d-flex align-items-center gap-2 mb-1 text-dark">
+                                <i class="fas fa-check text-primary" style="font-size: 0.75rem;"></i> Tidak diperkenankan membawa hewan peliharaan.
+                            </li>
+                            <li class="d-flex align-items-center gap-2 mb-1 text-dark">
+                                <i class="fas fa-check text-primary" style="font-size: 0.75rem;"></i> Jam malam penerimaan tamu pukul 23:00 WIB.
+                            </li>
+                            <li class="d-flex align-items-center gap-2 mb-1 text-dark">
+                                <i class="fas fa-check text-primary" style="font-size: 0.75rem;"></i> Tamu lawan jenis hanya diperkenankan di area ruang tamu bersama.
+                            </li>
+                            <li class="d-flex align-items-center gap-2 mb-0 text-dark">
+                                <i class="fas fa-check text-primary" style="font-size: 0.75rem;"></i> Menjaga ketertiban dan kebersihan fasilitas bersama.
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Interactive Leaflet Map & Location -->
+                <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <div>
+                            <h2 class="h6 font-weight-700 text-dark mb-0">Lokasi & Titik Peta</h2>
+                            <small class="text-muted">{{ kost.address_details|default:kost.location }}</small>
+                        </div>
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ kost.latitude|default:'-6.1702' }},{{ kost.longitude|default:'106.7825' }}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-secondary" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
+                            Buka di Google Maps <i class="fas fa-external-link-alt ml-1"></i>
+                        </a>
+                    </div>
+
+                    <!-- Map Container -->
+                    <div id="kostDetailMap" style="height: 300px; width: 100%; border-radius: 6px; border: 1px solid #e2e8f0; z-index: 1;"></div>
+                    
+                    {% if is_db_kost and kost.location_notes %}
+                    <div class="mt-2 p-2 px-3 rounded-6 bg-light border text-muted small" style="font-size: 0.8rem;">
+                        <strong>Petunjuk Landmark:</strong> {{ kost.location_notes }}
+                    </div>
+                    {% endif %}
+                </div>
+
             </div>
+
+            <!-- RIGHT COLUMN: STICKY BOOKING & OWNER CARD -->
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 80px;">
+                    
+                    <!-- Booking / Price Card -->
+                    <div class="border rounded-8 p-3 mb-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                        <div class="mb-3 pb-3 border-bottom">
+                            <span class="small text-muted font-weight-600 text-uppercase" style="font-size: 0.72rem;">Harga Sewa</span>
+                            <div class="d-flex align-items-baseline gap-1 mt-1">
+                                <span class="h4 font-weight-700 text-dark mb-0">{{ kost.formatted_price }}</span>
+                                <span class="text-muted small">/ bulan</span>
+                            </div>
+                            <div class="small text-muted mt-1" style="font-size: 0.78rem;">
+                                {% if kost.deposit %}
+                                    Deposit: <strong>{{ kost.formatted_deposit }}</strong>
+                                {% else %}
+                                    <span class="text-success"><i class="fas fa-check"></i> Bebas Deposit</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Availability Indicator -->
+                        <div class="p-2 px-3 rounded-6 bg-light border mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small font-weight-600 text-dark">Status Kamar</span>
+                                <span class="badge" style="background: #dcfce7; color: #166534; font-size: 0.7rem; font-weight: 500;">Tersedia</span>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>Kamar Kosong:</span>
+                                <strong class="text-dark">{{ kost.room_available|default:"2" }} Kamar</strong>
+                            </div>
+                        </div>
+
+                        <!-- Owner Contact / WhatsApp Direct -->
+                        <div class="mb-2">
+                            <a href="https://wa.me/{% if is_db_kost and kost.owner and kost.owner.profile.phone_number %}62{{ kost.owner.profile.phone_number|slice:'1:' }}{% else %}6281234567890{% endif %}?text=Halo%20Pemilik%20Kost%2C%20saya%20tertarik%20dengan%20listing%20{{ kost.name|urlencode }}%20di%20U-Kost.%20Apakah%20masih%20tersedia%3F" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-block font-weight-600 py-2" style="background: #16a34a; border: none; border-radius: 6px; font-size: 0.875rem;">
+                                <i class="fab fa-whatsapp mr-1"></i> Hubungi Pemilik Kost
+                            </a>
+                        </div>
+
+                        <!-- Secondary Action Buttons -->
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-outline-secondary btn-block font-weight-600 py-1" id="detailFavBtn" onclick="toggleFav('{{ kost.id }}', this)" style="border-radius: 6px; font-size: 0.8125rem;">
+                                    <i class="{% if is_favorite %}fas text-danger{% else %}far{% endif %} fa-heart mr-1"></i> Favorit
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <a href="{% url 'bandingkan' %}" class="btn btn-outline-primary btn-block font-weight-600 py-1" style="border-radius: 6px; font-size: 0.8125rem;">
+                                    <i class="fas fa-columns mr-1"></i> Bandingkan
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Owner Profile Box -->
+                    <div class="border rounded-8 p-3 bg-white" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width: 38px; height: 38px; border-radius: 50%; background: #f1f5f9; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 1rem; border: 1px solid #e2e8f0; flex-shrink: 0;">
+                                <i class="fas fa-user-shield"></i>
+                            </div>
+                            <div style="min-width: 0;">
+                                <div class="font-weight-600 text-dark text-truncate" style="font-size: 0.875rem;">
+                                    {% if is_db_kost and kost.owner %}{{ kost.owner.get_full_name|default:kost.owner.username }}{% else %}{{ kost.owner_name|default:"Pengelola Kost" }}{% endif %}
+                                </div>
+                                <small class="text-muted" style="font-size: 0.75rem;">Pemilik Terverifikasi UKRIDA</small>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
         </div>
 
     </div>
@@ -329,26 +360,50 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Share Button
-    const shareBtn = document.getElementById('btnShareKost');
-    if (shareBtn) {
-        shareBtn.addEventListener('click', () => {
-            if (navigator.share) {
-                navigator.share({
-                    title: '{{ kost.name }} - U Kost',
-                    text: 'Lihat rekomendasi kost {{ kost.name }} di sekitar kampus UKRIDA dengan skor SPK {{ kost.score }}%',
-                    url: window.location.href,
-                }).catch(() => {});
-            } else {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    Toast.show('Tautan kost berhasil disalin ke clipboard!', 'success');
-                }).catch(() => {
-                    Toast.show('Bagikan URL: ' + window.location.href, 'info');
-                });
-            }
-        });
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Leaflet Map
+    const lat = {{ kost.latitude|default:"-6.1702" }};
+    const lng = {{ kost.longitude|default:"106.7825" }};
+    const kostName = "{{ kost.name|escapejs }}";
+
+    if (typeof L !== 'undefined') {
+        const map = L.map('kostDetailMap').setView([lat, lng], 16);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const customMarker = L.marker([lat, lng]).addTo(map);
+        customMarker.bindPopup("<strong>" + kostName + "</strong><br>{{ kost.address_details|default:kost.location|escapejs }}").openPopup();
     }
 });
+
+function toggleFav(kostId, btn) {
+    fetch('/api/favorite/' + kostId + '/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const icon = btn.querySelector('i');
+            if (data.is_favorite) {
+                icon.classList.remove('far');
+                icon.classList.add('fas', 'text-danger');
+            } else {
+                icon.classList.remove('fas', 'text-danger');
+                icon.classList.add('far');
+            }
+            if (typeof Toast !== 'undefined' && Toast.show) {
+                Toast.show(data.message, data.is_favorite ? 'success' : 'info');
+            }
+        }
+    })
+    .catch(err => console.error('Error toggling favorite:', err));
+}
 </script>
 {% endblock %}

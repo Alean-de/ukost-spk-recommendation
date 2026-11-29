@@ -54,22 +54,23 @@ const Storage = {
             const raw = localStorage.getItem(this.COMPARE_KEY);
             if (raw !== null) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed)) return parsed.map(String);
             }
-            return [1, 2];
+            return ['1', '2'];
         } catch (e) {
-            return [1, 2];
+            return ['1', '2'];
         }
     },
 
     saveCompareList(list) {
-        localStorage.setItem(this.COMPARE_KEY, JSON.stringify(list));
+        localStorage.setItem(this.COMPARE_KEY, JSON.stringify(list.map(String)));
         App.updateBadges();
+        App.highlightActiveCompares();
     },
 
     addToCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         if (list.includes(id)) {
             Toast.show('Kost ini sudah ada di daftar perbandingan!', 'info');
             return false;
@@ -91,7 +92,7 @@ const Storage = {
 
     removeFromCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = list.indexOf(id);
         if (index > -1) {
             list.splice(index, 1);
@@ -104,7 +105,7 @@ const Storage = {
 
     toggleCompare(kostId) {
         let list = this.getCompareList();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = list.indexOf(id);
         let added = false;
 
@@ -128,7 +129,7 @@ const Storage = {
     },
 
     isCompared(kostId) {
-        return this.getCompareList().includes(parseInt(kostId));
+        return this.getCompareList().includes(String(kostId));
     },
 
     getSearchPrefs() {
@@ -226,6 +227,7 @@ const App = {
         this.setupGlobalButtons();
         this.setupRangeSliders();
         this.highlightActiveFavorites();
+        this.highlightActiveCompares();
     },
 
     setupNavigation() {
@@ -354,6 +356,15 @@ const App = {
         });
     },
 
+    highlightActiveCompares() {
+        const compares = Storage.getCompareList();
+        document.querySelectorAll('.btn-compare, [data-action="toggle-compare"]').forEach(btn => {
+            const id = String(btn.dataset.kostId || btn.dataset.id);
+            const isComp = compares.includes(id);
+            btn.classList.toggle('active', isComp);
+        });
+    },
+
     setupRangeSliders() {
         document.querySelectorAll('input[type="range"]').forEach(slider => {
             const display = document.getElementById(slider.id + '_display') ||
@@ -364,7 +375,7 @@ const App = {
                     if (slider.dataset.format === 'currency') {
                         display.textContent = 'Rp' + val.toLocaleString('id-ID');
                     } else if (slider.dataset.format === 'distance') {
-                        display.textContent = val.toFixed(1) + ' km';
+                        display.textContent = (val >= 100 ? (val / 1000).toFixed(1) : val.toFixed(1)) + ' km';
                     } else {
                         display.textContent = val;
                     }
