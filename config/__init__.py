@@ -1,5 +1,8 @@
 from django.db.backends.mysql.base import DatabaseWrapper
 from django.db.backends.mysql.features import DatabaseFeatures
+import pymysql
+
+pymysql.install_as_MySQLdb()
 
 # Allow Django to work seamlessly with MariaDB 10.4.x (standard XAMPP MariaDB)
 DatabaseWrapper.check_database_version_supported = lambda self: None
