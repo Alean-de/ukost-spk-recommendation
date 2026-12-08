@@ -1,6 +1,6 @@
+import pymysql
 from django.db.backends.mysql.base import DatabaseWrapper
 from django.db.backends.mysql.features import DatabaseFeatures
-import pymysql
 
 pymysql.install_as_MySQLdb()
 
