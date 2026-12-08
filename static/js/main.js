@@ -15,20 +15,21 @@ const Storage = {
 
     getFavorites() {
         try {
-            return JSON.parse(localStorage.getItem(this.FAVORITES_KEY)) || [1, 4];
+            const parsed = JSON.parse(localStorage.getItem(this.FAVORITES_KEY));
+            return Array.isArray(parsed) ? parsed.map(String) : [];
         } catch (e) {
-            return [1, 4];
+            return [];
         }
     },
 
     saveFavorites(favorites) {
-        localStorage.setItem(this.FAVORITES_KEY, JSON.stringify(favorites));
+        localStorage.setItem(this.FAVORITES_KEY, JSON.stringify(favorites.map(String)));
         App.updateBadges();
     },
 
     toggleFavorite(kostId) {
         let favorites = this.getFavorites();
-        const id = parseInt(kostId);
+        const id = String(kostId);
         const index = favorites.indexOf(id);
         let added = false;
 
@@ -46,7 +47,7 @@ const Storage = {
     },
 
     isFavorite(kostId) {
-        return this.getFavorites().includes(parseInt(kostId));
+        return this.getFavorites().includes(String(kostId));
     },
 
     getCompareList() {
@@ -54,11 +55,14 @@ const Storage = {
             const raw = localStorage.getItem(this.COMPARE_KEY);
             if (raw !== null) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed.map(String);
+                if (Array.isArray(parsed)) {
+                    // Filter nilai null/kosong yang mungkin tersisa dari bug sebelumnya
+                    return parsed.filter(item => item !== null && item !== '').map(String);
+                }
             }
-            return ['1', '2'];
+            return [];
         } catch (e) {
-            return ['1', '2'];
+            return [];
         }
     },
 
@@ -138,7 +142,7 @@ const Storage = {
                 campus: '1',
                 faculty: '',
                 room_type: 'Semua',
-                max_price: 2000000,
+                min_price: 2000000,
                 max_distance: 3.0,
                 facilities: ['wifi', 'bathroom', 'ac'],
                 priorities: {

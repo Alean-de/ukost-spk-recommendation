@@ -4,101 +4,270 @@
 {% block title %}Cari Kost - Langkah 3: Bobot Prioritas{% endblock %}
 {% block nav_cari %}active{% endblock %}
 
-{% block content %}
-<div class="wizard-page-wrapper">
-    <div class="container container-narrow">
-        
-        <!-- Wizard Progress Bar -->
-        <div class="wizard-header">
-            <div class="wizard-steps">
-                <div class="wizard-step completed">
-                    <div class="step-badge"><i class="fas fa-check"></i></div>
-                    <span class="step-label">Kebutuhan Dasar</span>
-                </div>
-                <div class="wizard-step-line completed"></div>
-                <div class="wizard-step completed">
-                    <div class="step-badge"><i class="fas fa-check"></i></div>
-                    <span class="step-label">Fasilitas</span>
-                </div>
-                <div class="wizard-step-line completed"></div>
-                <div class="wizard-step active">
-                    <div class="step-badge">3</div>
-                    <span class="step-label">Prioritas</span>
-                </div>
-            </div>
-            <div class="wizard-title-block text-center">
-                <h1 class="wizard-main-title">Atur Prioritas Kebutuhan</h1>
-                <p class="wizard-subtitle">Tentukan aspek apa yang paling penting untuk tempat tinggalmu. Geser slider atau klik tingkat kepentingan di bawahnya.</p>
-            </div>
-        </div>
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Cari Kost, Langkah 3: Prioritas
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "wz-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
 
-        <!-- Form Card -->
-        <div class="wizard-card">
+.wz-page {
+    --wz-ink: #17212b;
+    --wz-muted: #5f6b77;
+    --wz-line: #e1e7ef;
+    --wz-line-strong: #c8d2df;
+    --wz-canvas: #f5f8fc;
+    --wz-surface: #ffffff;
+    --wz-primary: var(--primary-500, #2563eb);
+    --wz-primary-deep: var(--primary-700, #1e3a8a);
+    --wz-primary-soft: var(--primary-50, #eff6ff);
+    --wz-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--wz-ink);
+    background: var(--wz-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 4rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.wz-page *:focus-visible { outline: 2px solid var(--wz-primary); outline-offset: 2px; }
+
+/* ---------- Hero + langkah ---------- */
+.wz-hero { background: var(--wz-primary-deep); color: #ffffff; padding: 2rem 0 2.25rem; }
+
+.wz-steps { display: flex; align-items: center; list-style: none; margin: 0 0 1.75rem 0; padding: 0; }
+.wz-step { display: flex; align-items: center; gap: 0.6rem; color: rgba(255, 255, 255, 0.7); font-size: 0.88rem; font-weight: 600; }
+.wz-step:not(:last-child) { flex: 1 1 auto; }
+.wz-step:not(:last-child)::after { content: ""; flex: 1 1 auto; min-width: 16px; height: 2px; margin: 0 0.85rem; background: rgba(255, 255, 255, 0.25); }
+.wz-step.is-done:not(:last-child)::after { background: rgba(255, 255, 255, 0.7); }
+
+.wz-step-badge { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.45); font-size: 0.85rem; }
+.wz-step.is-done { color: #ffffff; }
+.wz-step.is-done .wz-step-badge { background: rgba(255, 255, 255, 0.18); border-color: transparent; }
+.wz-step.is-active { color: #ffffff; }
+.wz-step.is-active .wz-step-badge { background: #ffffff; border-color: #ffffff; color: var(--wz-primary-deep); }
+
+.wz-hero h1 {
+    font-family: var(--wz-display);
+    font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+}
+
+.wz-hero-sub { margin: 0; color: rgba(255, 255, 255, 0.8); max-width: 56ch; }
+
+/* ---------- Kartu form ---------- */
+.wz-main { padding-top: 1.75rem; }
+.wz-card { background: var(--wz-surface); border: 1px solid var(--wz-line); border-radius: 16px; padding: 1.75rem; }
+
+.wz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.25rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.wz-btn-primary { background: var(--wz-primary); color: #ffffff; }
+.wz-btn-primary:hover { background: var(--wz-primary-deep); color: #ffffff; text-decoration: none; }
+.wz-btn-ghost { background: var(--wz-surface); color: var(--wz-ink); border-color: var(--wz-line-strong); }
+.wz-btn-ghost:hover { background: var(--wz-canvas); color: var(--wz-ink); text-decoration: none; }
+
+/* ---------- Kartu kriteria ---------- */
+.wz-crit-list { display: grid; gap: 1rem; margin: 0 0 1.75rem 0; }
+
+.wz-crit { --crit-color: var(--wz-primary); padding: 1.15rem 1.25rem; background: var(--wz-surface); border: 1px solid var(--wz-line); border-radius: 12px; }
+
+.wz-crit-head { display: flex; align-items: flex-start; gap: 0.9rem; margin-bottom: 1rem; }
+
+.wz-crit-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--crit-color) 14%, #ffffff);
+    color: var(--crit-color);
+    font-size: 1.05rem;
+}
+
+.wz-crit-info { flex: 1 1 auto; min-width: 0; }
+.wz-crit-name { margin: 0 0 0.1rem 0; font-family: var(--wz-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.wz-crit-desc { margin: 0; font-size: 0.88rem; color: var(--wz-muted); }
+
+.wz-crit-badge { flex: 0 0 auto; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--wz-primary-soft); color: var(--wz-primary-deep); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+
+.wz-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.wz-range:focus { outline: 0; }
+.wz-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--crit-color) var(--wz-fill, 0%), var(--wz-line) var(--wz-fill, 0%)); }
+.wz-range::-moz-range-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--crit-color) var(--wz-fill, 0%), var(--wz-line) var(--wz-fill, 0%)); }
+.wz-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #ffffff; border: 2px solid var(--crit-color); }
+.wz-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #ffffff; border: 2px solid var(--crit-color); }
+.wz-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit-color) 25%, transparent); }
+.wz-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit-color) 25%, transparent); }
+
+.wz-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; margin-top: 0.85rem; }
+
+.wz-level {
+    padding: 0.4rem 0.25rem;
+    border: 1px solid var(--wz-line-strong);
+    border-radius: 8px;
+    background: var(--wz-surface);
+    color: var(--wz-muted);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.wz-level:hover { border-color: var(--wz-primary); color: var(--wz-ink); }
+.wz-level.is-active { background: var(--wz-primary-soft); border-color: var(--wz-primary); color: var(--wz-primary-deep); }
+
+/* ---------- Ringkasan bobot ---------- */
+.wz-summary { padding: 1.15rem 1.25rem; background: var(--wz-canvas); border: 1px solid var(--wz-line); border-radius: 12px; }
+.wz-summary-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem; }
+.wz-summary-title { margin: 0; font-family: var(--wz-display); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+.wz-summary-status { font-size: 0.85rem; font-weight: 600; color: var(--wz-primary-deep); }
+
+.wz-stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--wz-line); }
+.wz-stack-seg { height: 100%; transition: width 0.25s ease; }
+
+.wz-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem 1rem; margin-top: 0.9rem; }
+.wz-legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; }
+.wz-legend-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+.wz-legend-item strong { margin-left: auto; font-family: var(--wz-display); color: var(--wz-ink); }
+
+/* ---------- Aksi ---------- */
+.wz-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--wz-line); }
+.wz-actions-group { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 767px) {
+    .wz-hero { padding: 1.5rem 0 1.75rem; }
+    .wz-step:not(.is-active) .wz-step-label { display: none; }
+    .wz-card { padding: 1.25rem; }
+    .wz-crit { padding: 1rem; }
+    .wz-crit-head { flex-wrap: wrap; }
+    .wz-crit-badge { margin-left: calc(40px + 0.9rem); }
+    .wz-level { font-size: 0.7rem; }
+    .wz-actions { flex-direction: column-reverse; align-items: stretch; }
+    .wz-actions-group { flex-direction: column-reverse; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wz-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wz-page">
+
+    <header class="wz-hero">
+        <div class="container container-narrow">
+            <nav aria-label="Langkah pencarian">
+                <ol class="wz-steps">
+                    <li class="wz-step is-done">
+                        <span class="wz-step-badge"><i class="fas fa-check" aria-hidden="true"></i></span>
+                        <span class="wz-step-label">Kebutuhan dasar</span>
+                    </li>
+                    <li class="wz-step is-done">
+                        <span class="wz-step-badge"><i class="fas fa-check" aria-hidden="true"></i></span>
+                        <span class="wz-step-label">Fasilitas</span>
+                    </li>
+                    <li class="wz-step is-active" aria-current="step">
+                        <span class="wz-step-badge">3</span>
+                        <span class="wz-step-label">Prioritas</span>
+                    </li>
+                </ol>
+            </nav>
+            <h1>Langkah 3: Atur prioritas kebutuhan</h1>
+            <p class="wz-hero-sub">Tentukan aspek yang paling penting untuk tempat tinggalmu. Geser slider atau pilih tingkat kepentingan di bawahnya.</p>
+        </div>
+    </header>
+
+    <div class="container container-narrow wz-main">
+        <div class="wz-card">
             <form id="step3Form" action="{% url 'prioritas' %}" method="post">
                 {% csrf_token %}
-                
-                <div class="criteria-list mb-4">
+
+                <div class="wz-crit-list">
                     {% for crit in criteria %}
-                    <div class="criteria-card-item" data-criterion="{{ crit.id }}">
-                        <div class="criteria-header">
-                            <div class="criteria-icon">
+                    <div class="wz-crit" data-criterion="{{ crit.id }}">
+                        <div class="wz-crit-head">
+                            <div class="wz-crit-icon" aria-hidden="true">
                                 <i class="{{ crit.icon }}"></i>
                             </div>
-                            <div class="criteria-info">
-                                <h3 class="criteria-name">{{ crit.name }}</h3>
-                                <p class="criteria-desc">{{ crit.description }}</p>
+                            <div class="wz-crit-info">
+                                <h2 class="wz-crit-name">{{ crit.name }}</h2>
+                                <p class="wz-crit-desc">{{ crit.description }}</p>
                             </div>
-                            <div class="criteria-weight-badge">
-                                <span class="weight-label" id="val_label_{{ crit.id }}">Penting (3/4)</span>
-                            </div>
+                            <span class="wz-crit-badge" id="val_label_{{ crit.id }}">Cukup (3/5)</span>
                         </div>
 
-                        <div class="criteria-slider-wrapper">
-                            <input type="range" class="criteria-range-slider custom-range" 
-                                   id="crit_{{ crit.id }}" 
-                                   name="priority_{{ crit.id }}" 
-                                   min="1" max="5" step="1" value="3"   
-                                   data-crit-id="{{ crit.id }}">
-                            
-                            <div class="criteria-levels" id="levels_{{ crit.id }}">
-                                <button type="button" class="level-btn" data-crit-id="{{ crit.id }}" data-value="1">Sangat Tidak Penting</button>
-                                <button type="button" class="level-btn" data-crit-id="{{ crit.id }}" data-value="2">Tidak Penting</button>
-                                <button type="button" class="level-btn active" data-crit-id="{{ crit.id }}" data-value="3">Cukup</button>
-                                <button type="button" class="level-btn" data-crit-id="{{ crit.id }}" data-value="4">Penting</button>
-                                <button type="button" class="level-btn" data-crit-id="{{ crit.id }}" data-value="5">Sangat Penting</button>
-                            </div>
+                        <input type="range" class="criteria-range-slider wz-range"
+                               id="crit_{{ crit.id }}"
+                               name="priority_{{ crit.id }}"
+                               min="1" max="5" step="1" value="3"
+                               data-crit-id="{{ crit.id }}"
+                               aria-label="Tingkat kepentingan {{ crit.name }}">
+
+                        <div class="wz-levels" id="levels_{{ crit.id }}">
+                            <button type="button" class="wz-level level-btn" data-crit-id="{{ crit.id }}" data-value="1" aria-pressed="false">Sangat tidak penting</button>
+                            <button type="button" class="wz-level level-btn" data-crit-id="{{ crit.id }}" data-value="2" aria-pressed="false">Tidak penting</button>
+                            <button type="button" class="wz-level level-btn is-active" data-crit-id="{{ crit.id }}" data-value="3" aria-pressed="true">Cukup</button>
+                            <button type="button" class="wz-level level-btn" data-crit-id="{{ crit.id }}" data-value="4" aria-pressed="false">Penting</button>
+                            <button type="button" class="wz-level level-btn" data-crit-id="{{ crit.id }}" data-value="5" aria-pressed="false">Sangat penting</button>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
 
-                <!-- Weight Summary Preview -->
-                <div class="weight-preview-box mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                        <h4 class="font-weight-600 mb-0">Distribusi Bobot SPK Relatif:</h4>
-                        <span class="badge badge-success px-3 py-1 font-weight-bold" id="totalWeightStatus">
-                            <i class="fas fa-check-circle mr-1"></i> Total Prioritas: 100% (Sesuai)
+                <!-- Ringkasan bobot -->
+                <div class="wz-summary">
+                    <div class="wz-summary-head">
+                        <h3 class="wz-summary-title">Distribusi bobot relatif</h3>
+                        <span class="wz-summary-status" id="totalWeightStatus">
+                            <i class="fas fa-check-circle" aria-hidden="true"></i> Total 100%
                         </span>
                     </div>
-                    <div class="stacked-progress-bar" id="stackedBar">
-                        <!-- Filled by JS -->
-                    </div>
-                    <div class="stacked-bar-legend" id="stackedLegend">
-                        <!-- Filled by JS -->
-                    </div>
+                    <div class="wz-stack" id="stackedBar" role="img" aria-label="Distribusi bobot prioritas"></div>
+                    <div class="wz-legend" id="stackedLegend"></div>
                 </div>
 
-                <!-- Wizard Actions -->
-                <div class="wizard-actions mt-5">
-                    <a href="{% url 'cari_kost' %}" class="btn btn-outline-secondary btn-lg btn-wizard-back">
-                        <i class="fas fa-arrow-left mr-2"></i> Kembali ke Kebutuhan
+                <!-- Aksi -->
+                <div class="wz-actions">
+                    <a href="{% url 'cari_kost' %}" class="wz-btn wz-btn-ghost">
+                        <i class="fas fa-arrow-left"></i> Kembali ke kebutuhan
                     </a>
-                    <div class="wizard-action-group d-flex gap-2">
-                        <button type="button" class="btn btn-outline-primary btn-lg" id="btnSaveDraft">
-                            <i class="fas fa-save mr-2"></i> Simpan Draft
+                    <div class="wz-actions-group">
+                        <button type="button" class="wz-btn wz-btn-ghost" id="btnSaveDraft">
+                            <i class="fas fa-save"></i> Simpan draf
                         </button>
-                        <button type="submit" class="btn btn-primary btn-lg pulse-btn">
-                            <i class="fas fa-calculator mr-2"></i> Lihat Rekomendasi Kost
+                        <button type="submit" class="wz-btn wz-btn-primary">
+                            <i class="fas fa-calculator"></i> Lihat rekomendasi kost
                         </button>
                     </div>
                 </div>
@@ -112,17 +281,27 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    // Penyimpanan preferensi: aman jika helper global belum tersedia
+    const Store = (window.Storage && typeof window.Storage.getSearchPrefs === 'function')
+        ? window.Storage
+        : { getSearchPrefs: () => ({}), saveSearchPrefs: () => {}, addSearchHistory: () => {} };
+    const toast = (msg, type) => {
+        if (window.Toast && typeof window.Toast.show === 'function') window.Toast.show(msg, type);
+    };
+
     const sliders = document.querySelectorAll('.criteria-range-slider');
     const stackedBar = document.getElementById('stackedBar');
     const stackedLegend = document.getElementById('stackedLegend');
+    const totalStatus = document.getElementById('totalWeightStatus');
     const levelBtns = document.querySelectorAll('.level-btn');
+    const form = document.getElementById('step3Form');
 
     const levelText = {
-        1: 'Sangat Tidak Penting (1/5)',
-        2: 'Tidak Penting (2/5)',
+        1: 'Sangat tidak penting (1/5)',
+        2: 'Tidak penting (2/5)',
         3: 'Cukup (3/5)',
         4: 'Penting (4/5)',
-        5: 'Sangat Penting (5/5)'
+        5: 'Sangat penting (5/5)'
     };
 
     const colors = {
@@ -134,92 +313,119 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const names = {
-        harga: 'Harga Sewa',
-        jarak: 'Jarak Kampus',
+        harga: 'Harga sewa',
+        jarak: 'Jarak kampus',
         fasilitas: 'Fasilitas',
         keamanan: 'Keamanan',
         kenyamanan: 'Kenyamanan'
     };
 
+    // Warna dan nama kriteria diambil dari kartunya jika id tidak dikenal
+    const colorOf = id => colors[id] || '#64748b';
+    const nameOf = id => names[id]
+        || (document.querySelector(`[data-criterion="${id}"] .wz-crit-name`) || {}).textContent
+        || id;
+
+    // Beri warna tiap kartu sesuai warna legenda
+    document.querySelectorAll('.wz-crit').forEach(card => {
+        card.style.setProperty('--crit-color', colorOf(card.dataset.criterion));
+    });
+
+    // Bagi 100% ke semua kriteria dengan metode sisa terbesar agar totalnya selalu 100
+    const toPercents = (values) => {
+        const ids = Object.keys(values);
+        const total = ids.reduce((sum, id) => sum + values[id], 0);
+        const rows = ids.map(id => {
+            const exact = (values[id] / total) * 100;
+            return { id, exact, pct: Math.floor(exact) };
+        });
+        let left = 100 - rows.reduce((sum, r) => sum + r.pct, 0);
+        rows.slice()
+            .sort((a, b) => (b.exact - b.pct) - (a.exact - a.pct))
+            .forEach(r => { if (left > 0) { r.pct += 1; left -= 1; } });
+        return rows;
+    };
+
+    const readPriorities = () => {
+        const priorities = {};
+        sliders.forEach(s => { priorities[s.dataset.critId] = parseInt(s.value, 10) || 3; });
+        return priorities;
+    };
+
     const updateWeights = () => {
-        let total = 0;
         const values = {};
 
         sliders.forEach(slider => {
             const id = slider.dataset.critId;
-            const val = parseInt(slider.value) || 3;
+            const val = parseInt(slider.value, 10) || 3;
             values[id] = val;
-            total += val;
 
-            // Update badge label
+            slider.style.setProperty('--wz-fill', ((val - 1) / 4) * 100 + '%');
+
             const labelEl = document.getElementById('val_label_' + id);
-            if (labelEl) labelEl.textContent = levelText[val] || `${val}/4`;
+            if (labelEl) labelEl.textContent = levelText[val];
 
-            // Update active state on level buttons
             const levelContainer = document.getElementById('levels_' + id);
             if (levelContainer) {
                 levelContainer.querySelectorAll('.level-btn').forEach(btn => {
-                    const btnVal = parseInt(btn.dataset.value);
-                    btn.classList.toggle('active', btnVal === val);
+                    const isActive = parseInt(btn.dataset.value, 10) === val;
+                    btn.classList.toggle('is-active', isActive);
+                    btn.setAttribute('aria-pressed', String(isActive));
                 });
             }
         });
 
-        // Update Stacked Bar
-        if (stackedBar && stackedLegend && total > 0) {
-            stackedBar.innerHTML = '';
-            stackedLegend.innerHTML = '';
+        if (!Object.keys(values).length) return;
 
-            Object.keys(values).forEach(id => {
-                const pct = Math.round((values[id] / total) * 100);
-                
-                // Bar segment
-                const segment = document.createElement('div');
-                segment.className = 'stacked-segment';
-                segment.style.width = pct + '%';
-                segment.style.backgroundColor = colors[id] || '#666';
-                segment.title = `${names[id] || id}: ${pct}%`;
-                stackedBar.appendChild(segment);
+        const rows = toPercents(values);
+        stackedBar.innerHTML = '';
+        stackedLegend.innerHTML = '';
 
-                // Legend item
-                const legItem = document.createElement('div');
-                legItem.className = 'legend-item';
-                legItem.innerHTML = `
-                    <span class="legend-color-dot" style="background-color: ${colors[id]}"></span>
-                    <span class="legend-name">${names[id] || id}</span>
-                    <strong class="legend-pct">${pct}%</strong>
-                `;
-                stackedLegend.appendChild(legItem);
-            });
-        }
+        rows.forEach(r => {
+            const segment = document.createElement('div');
+            segment.className = 'wz-stack-seg';
+            segment.style.width = r.pct + '%';
+            segment.style.backgroundColor = colorOf(r.id);
+            segment.title = `${nameOf(r.id)}: ${r.pct}%`;
+            stackedBar.appendChild(segment);
+
+            const item = document.createElement('div');
+            item.className = 'wz-legend-item';
+            const dot = document.createElement('span');
+            dot.className = 'wz-legend-dot';
+            dot.style.backgroundColor = colorOf(r.id);
+            const label = document.createElement('span');
+            label.textContent = nameOf(r.id);
+            const pct = document.createElement('strong');
+            pct.textContent = r.pct + '%';
+            item.append(dot, label, pct);
+            stackedLegend.appendChild(item);
+        });
+
+        const sum = rows.reduce((s, r) => s + r.pct, 0);
+        totalStatus.innerHTML = `<i class="fas fa-check-circle" aria-hidden="true"></i> Total ${sum}%`;
     };
 
-    // Load saved priorities if any
-    const saved = Storage.getSearchPrefs();
-    if (saved && saved.priorities) {
+    // Muat prioritas yang sudah tersimpan (skala 1 sampai 5)
+    const saved = Store.getSearchPrefs() || {};
+    if (saved.priorities) {
         Object.keys(saved.priorities).forEach(k => {
             const slider = document.getElementById('crit_' + k);
-            if (slider && saved.priorities[k]) {
-                const val = Math.min(4, Math.max(1, parseInt(saved.priorities[k])));
-                slider.value = val;
-            }
+            const val = parseInt(saved.priorities[k], 10);
+            if (slider && val) slider.value = Math.min(5, Math.max(1, val));
         });
     }
 
-    // Attach input & change events on all sliders
     sliders.forEach(s => {
         s.addEventListener('input', updateWeights);
         s.addEventListener('change', updateWeights);
     });
 
-    // Level buttons click handler
     levelBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            const critId = btn.dataset.critId;
-            const val = btn.dataset.value;
-            const slider = document.getElementById('crit_' + critId);
+            const slider = document.getElementById('crit_' + btn.dataset.critId);
             if (slider) {
-                slider.value = val;
+                slider.value = btn.dataset.value;
                 updateWeights();
             }
         });
@@ -227,51 +433,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateWeights();
 
-    // Save Draft button
+    // Simpan draf
     const btnSaveDraft = document.getElementById('btnSaveDraft');
     if (btnSaveDraft) {
         btnSaveDraft.addEventListener('click', () => {
-            const priorities = {};
-            sliders.forEach(s => {
-                priorities[s.dataset.critId] = parseInt(s.value) || 3;
-            });
-            Storage.saveSearchPrefs({ priorities });
-            Toast.show('Draft preferensi prioritas berhasil disimpan!', 'success');
+            Store.saveSearchPrefs({ priorities: readPriorities() });
+            toast('Draf prioritas berhasil disimpan', 'success');
         });
     }
 
-    // Save on submit & add search history record
-    const form = document.getElementById('step3Form');
-    if (form) {
-        form.addEventListener('submit', () => {
-            const priorities = {};
-            sliders.forEach(s => {
-                priorities[s.dataset.critId] = parseInt(s.value) || 3;
-            });
+    // Simpan saat form dikirim dan catat riwayat pencarian
+    form.addEventListener('submit', () => {
+        const priorities = readPriorities();
+        Store.saveSearchPrefs({ priorities });
 
-            Storage.saveSearchPrefs({ priorities });
+        const now = new Date();
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-            // Add to history
-            const now = new Date();
-            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const fullPrefs = Store.getSearchPrefs() || {};
 
-            const fullPrefs = Storage.getSearchPrefs();
-            Storage.addSearchHistory({
+        // Langkah 1 menyimpan jarak dalam meter (mis. 3000); riwayat menampilkan km
+        const rawDistance = Number(fullPrefs.max_distance) || 3000;
+        const distanceKm = rawDistance >= 100 ? rawDistance / 1000 : rawDistance;
+
+        if (typeof Store.addSearchHistory === 'function') {
+            Store.addSearchHistory({
                 id: Date.now(),
                 date: dateStr,
                 time: timeStr,
-                campus: fullPrefs.campus === '2' ? 'UKRIDA Kampus 2' : 'UKRIDA Kampus 1',
-                budget: 'Rp' + (fullPrefs.max_price || 2000000).toLocaleString('id-ID'),
-                distance: (fullPrefs.max_distance || 3.0).toFixed(1) + ' km',
-                priority: 'Kustom (' + Object.keys(priorities).length + ' Kriteria)',
+                campus: String(fullPrefs.campus) === '2' ? 'UKRIDA Kampus 2' : 'UKRIDA Kampus 1',
+                budget: 'Rp' + (Number(fullPrefs.min_price) || 2000000).toLocaleString('id-ID'),
+                distance: distanceKm.toFixed(1) + ' km',
+                priority: 'Kustom (' + Object.keys(priorities).length + ' kriteria)',
                 result_count: 5,
                 status: 'completed'
             });
-        });
-    }
+        }
+    });
 });
 </script>
 {% endblock %}
-

@@ -1,8 +1,15 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Daftar Akun{% endblock %}
+{% block title %}Daftar akun{% endblock %}
 {% block body_class %}auth-page-body{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
 
 {% block navbar %}
 <nav class="navbar auth-navbar">
@@ -14,244 +21,129 @@
             </div>
         </a>
         <div class="auth-nav-link">
-            <span class="text-slate-600 text-sm">Sudah punya akun?</span>
-            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm ml-2">Masuk</a>
+            <span>Sudah punya akun?</span>
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">Masuk</a>
         </div>
     </div>
 </nav>
 {% endblock %}
 
 {% block content %}
-<div class="min-h-[calc(100vh-64px)] bg-slate-100 flex items-center justify-center py-8 px-4 sm:px-6">
-    <div class="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden my-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12">
-            
-            <!-- Left Banner: Collegiate HD Visual with High-Contrast Navy Overlay -->
-            <div class="lg:col-span-5 p-8 lg:p-10 flex flex-col justify-between text-white" 
-                 style="background: linear-gradient(180deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.96) 100%), url('https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=80') center center / cover no-repeat;">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-4">
-                        <i class="fas fa-university"></i> Portal UKRIDA
-                    </div>
-                    <h2 class="text-2xl lg:text-3xl font-extrabold text-white mb-3 tracking-tight">
-                        Bergabung dengan Komunitas Kost UKRIDA
-                    </h2>
-                    <p class="text-slate-300 text-sm leading-relaxed mb-6">
-                        Satu akun terintegrasi untuk seluruh kebutuhan hunian mahasiswa, atau pasarkan kamar kost langsung ke mahasiswa aktif.
-                    </p>
+<div class="au-page">
+    <div class="au-shell">
 
-                    <div class="space-y-4">
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5 border border-amber-500/30">
-                                <i class="fas fa-check"></i>
-                            </span>
-                            <span class="text-sm text-slate-200 leading-snug">
-                                <strong>Pencari Kost:</strong> Simpan favorit, perbandingan spesifikasi, dan hitung skor SPK.
-                            </span>
-                        </div>
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5 border border-amber-500/30">
-                                <i class="fas fa-check"></i>
-                            </span>
-                            <span class="text-sm text-slate-200 leading-snug">
-                                <strong>Pemilik Kost:</strong> Pasang listing, koordinat peta kampus, dan kelola ketersediaan kamar.
-                            </span>
-                        </div>
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5 border border-amber-500/30">
-                                <i class="fas fa-check"></i>
-                            </span>
-                            <span class="text-sm text-slate-200 leading-snug">
-                                <strong>100% Gratis</strong> tanpa potongan komisi sewa.
-                            </span>
-                        </div>
-                    </div>
-                </div>
+        <aside class="au-aside">
+            <div>
+                <h2>Satu akun untuk semua urusan kost</h2>
+                <p class="au-aside-sub">Cari dan bandingkan kost di sekitar UKRIDA, atau pasarkan kamarmu langsung ke mahasiswa.</p>
+                <ul class="au-points">
+                    <li><i class="fas fa-check"></i><span><strong>Pencari kost:</strong> simpan favorit, bandingkan spesifikasi, dan lihat skor kecocokan.</span></li>
+                    <li><i class="fas fa-check"></i><span><strong>Pemilik kost:</strong> pasang listing, tandai lokasi di peta, dan kelola ketersediaan kamar.</span></li>
+                    <li><i class="fas fa-check"></i><span>Gratis, tanpa potongan komisi sewa.</span></li>
+                </ul>
+            </div>
+            <p class="au-aside-foot">&copy; 2026 U-Kost UKRIDA</p>
+        </aside>
 
-                <div class="mt-8 pt-4 border-t border-slate-700/60 text-xs text-slate-400">
-                    &copy; 2026 U-Kost UKRIDA &bull; Sistem Cerdas & Transparan
-                </div>
+        <section class="au-main">
+
+            <div class="au-roles" role="tablist" aria-label="Jenis akun">
+                <button type="button" class="au-role" id="tabBtnStudent" role="tab" aria-controls="formSectionStudent"
+                        aria-selected="{% if reg_role == 'pemilik' %}false{% else %}true{% endif %}" data-role="mahasiswa">
+                    <i class="fas fa-user-graduate"></i> Mahasiswa
+                </button>
+                <button type="button" class="au-role" id="tabBtnOwner" role="tab" aria-controls="formSectionOwner"
+                        aria-selected="{% if reg_role == 'pemilik' %}true{% else %}false{% endif %}" data-role="pemilik">
+                    <i class="fas fa-building"></i> Pemilik kost
+                </button>
             </div>
 
-            <!-- Right Form Panel -->
-            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
-                <div>
-                    <!-- Role Switcher Tabs -->
-                    <div class="bg-slate-100 p-1.5 rounded-xl flex gap-2 mb-6 border border-slate-200">
-                        <button type="button" 
-                                class="flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 {% if reg_role != 'pemilik' %}bg-white text-blue-700 shadow-sm border border-slate-200{% else %}text-slate-600 hover:text-slate-900{% endif %}" 
-                                id="tabBtnStudent" 
-                                onclick="switchRole('mahasiswa')">
-                            <i class="fas fa-user-graduate"></i>
-                            <span>Mahasiswa / Pencari</span>
-                        </button>
-                        <button type="button" 
-                                class="flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 {% if reg_role == 'pemilik' %}bg-white text-blue-700 shadow-sm border border-slate-200{% else %}text-slate-600 hover:text-slate-900{% endif %}" 
-                                id="tabBtnOwner" 
-                                onclick="switchRole('pemilik')">
-                            <i class="fas fa-building"></i>
-                            <span>Pemilik Kost</span>
-                        </button>
-                    </div>
+            {% if messages %}
+            <div class="au-alerts" role="alert">
+                {% for message in messages %}
+                <div class="au-alert {% if 'error' in message.tags %}au-alert-error{% elif 'success' in message.tags %}au-alert-success{% else %}au-alert-info{% endif %}">
+                    <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle{% elif 'success' in message.tags %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
 
-                    {% if messages %}
-                    <div class="mb-4">
-                        {% for message in messages %}
-                        <div class="p-3 mb-2 rounded-xl text-sm font-semibold flex items-center gap-2 {% if 'error' in message.tags %}bg-rose-50 text-rose-700 border border-rose-200{% elif 'success' in message.tags %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
-                            <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle{% elif 'success' in message.tags %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
-                            <span>{{ message }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-
-                    <!-- FORM 1: MAHASISWA -->
-                    <div id="formSectionStudent" style="{% if reg_role == 'pemilik' %}display: none;{% endif %}">
-                        <div class="mb-5">
-                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Registrasi Akun Mahasiswa</h3>
-                            <p class="text-xs text-slate-500 mt-1">Lengkapi data akademik untuk menghitung jarak akurat ke kampus UKRIDA.</p>
-                        </div>
-
-                        <form action="{% url 'register' %}" method="POST" id="studentRegisterForm" class="space-y-4">
-                            {% csrf_token %}
-                            <input type="hidden" name="register_role" value="mahasiswa">
-
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama Lengkap (Sesuai KTM) *</label>
-                                {{ student_form.full_name }}
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">NIM Mahasiswa *</label>
-                                    {{ student_form.nim }}
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Civitas *</label>
-                                    {{ student_form.email }}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kampus Utama *</label>
-                                {{ student_form.university }}
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Fakultas *</label>
-                                    {{ student_form.faculty }}
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Program Studi</label>
-                                    {{ student_form.study_program }}
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi *</label>
-                                    {{ student_form.password1 }}
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Konfirmasi Sandi *</label>
-                                    {{ student_form.password2 }}
-                                </div>
-                            </div>
-
-                            <div class="pt-2">
-                                <button type="submit" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition shadow-sm flex items-center justify-center gap-2 text-sm">
-                                    <i class="fas fa-user-check"></i>
-                                    <span>Buat Akun Mahasiswa</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- FORM 2: PEMILIK KOST -->
-                    <div id="formSectionOwner" style="{% if reg_role != 'pemilik' %}display: none;{% endif %}">
-                        <div class="mb-5">
-                            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Registrasi Akun Pemilik Kost</h3>
-                            <p class="text-xs text-slate-500 mt-1">Kelola properti kost dan terima calon penghuni langsung via WhatsApp.</p>
-                        </div>
-
-                        <form action="{% url 'register' %}" method="POST" id="ownerRegisterForm" class="space-y-4">
-                            {% csrf_token %}
-                            <input type="hidden" name="register_role" value="pemilik">
-
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama Lengkap Pemilik / Pengelola *</label>
-                                {{ owner_form.full_name }}
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">No. WhatsApp / HP Aktif *</label>
-                                    {{ owner_form.phone_number }}
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Alamat Email *</label>
-                                    {{ owner_form.email }}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Username Akun *</label>
-                                {{ owner_form.username }}
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi *</label>
-                                    {{ owner_form.password }}
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ulangi Kata Sandi *</label>
-                                    {{ owner_form.confirm_password }}
-                                </div>
-                            </div>
-
-                            <div class="pt-2">
-                                <button type="submit" class="w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl transition shadow-sm flex items-center justify-center gap-2 text-sm">
-                                    <i class="fas fa-building"></i>
-                                    <span>Buat Akun Pemilik Kost</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
+            <!-- MAHASISWA -->
+            <div id="formSectionStudent" role="tabpanel" aria-labelledby="tabBtnStudent" {% if reg_role == 'pemilik' %}hidden{% endif %}>
+                <div class="au-head">
+                    <h1 class="au-title">Daftar sebagai mahasiswa</h1>
+                    <p class="au-sub">Data kampusmu dipakai untuk menghitung jarak kost ke kampus.</p>
                 </div>
 
-                <div class="text-center mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
-                    Sudah memiliki akun terdaftar? 
-                    <a href="{% url 'login' %}" class="font-bold text-blue-600 hover:underline">Masuk ke Sini</a>
-                </div>
+                <form action="{% url 'register' %}" method="POST" id="studentRegisterForm" class="au-form" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="register_role" value="mahasiswa">
+
+                    {% for e in student_form.non_field_errors %}
+                    <div class="au-alert au-alert-error"><i class="fas fa-exclamation-circle"></i><span>{{ e }}</span></div>
+                    {% endfor %}
+
+                    {% include 'auth/auth_field.html' with field=student_form.full_name label="Nama lengkap (sesuai KTM)" %}
+                    <div class="au-row">
+                        {% include 'auth/auth_field.html' with field=student_form.nim label="NIM" %}
+                        {% include 'auth/auth_field.html' with field=student_form.email label="Email kampus" %}
+                    </div>
+                    {% include 'auth/auth_field.html' with field=student_form.university label="Kampus utama" %}
+                    <div class="au-row">
+                        {% include 'auth/auth_field.html' with field=student_form.faculty label="Fakultas" %}
+                        {% include 'auth/auth_field.html' with field=student_form.study_program label="Program studi" %}
+                    </div>
+                    <div class="au-row">
+                        {% include 'auth/auth_field.html' with field=student_form.password1 label="Kata sandi" %}
+                        {% include 'auth/auth_field.html' with field=student_form.password2 label="Ulangi kata sandi" %}
+                    </div>
+
+                    <button type="submit" class="au-btn au-btn-primary au-btn-block">
+                        <i class="fas fa-user-check"></i> Buat akun mahasiswa
+                    </button>
+                </form>
             </div>
 
-        </div>
+            <!-- PEMILIK KOST -->
+            <div id="formSectionOwner" role="tabpanel" aria-labelledby="tabBtnOwner" {% if reg_role != 'pemilik' %}hidden{% endif %}>
+                <div class="au-head">
+                    <h1 class="au-title">Daftar sebagai pemilik kost</h1>
+                    <p class="au-sub">Kelola properti dan terima calon penghuni langsung lewat WhatsApp.</p>
+                </div>
+
+                <form action="{% url 'register' %}" method="POST" id="ownerRegisterForm" class="au-form" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="register_role" value="pemilik">
+
+                    {% for e in owner_form.non_field_errors %}
+                    <div class="au-alert au-alert-error"><i class="fas fa-exclamation-circle"></i><span>{{ e }}</span></div>
+                    {% endfor %}
+
+                    {% include 'auth/auth_field.html' with field=owner_form.full_name label="Nama pemilik / pengelola" %}
+                    <div class="au-row">
+                        {% include 'auth/auth_field.html' with field=owner_form.phone_number label="No. WhatsApp aktif" %}
+                        {% include 'auth/auth_field.html' with field=owner_form.email label="Email" %}
+                    </div>
+                    {% include 'auth/auth_field.html' with field=owner_form.username label="Username" %}
+                    <div class="au-row">
+                        {% include 'auth/auth_field.html' with field=owner_form.password label="Kata sandi" %}
+                        {% include 'auth/auth_field.html' with field=owner_form.confirm_password label="Ulangi kata sandi" %}
+                    </div>
+
+                    <button type="submit" class="au-btn au-btn-primary au-btn-block">
+                        <i class="fas fa-building"></i> Buat akun pemilik kost
+                    </button>
+                </form>
+            </div>
+
+            <p class="au-switch">Sudah punya akun? <a href="{% url 'login' %}" class="au-link">Masuk</a></p>
+        </section>
+
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script>
-function switchRole(role) {
-    const studentSec = document.getElementById('formSectionStudent');
-    const ownerSec = document.getElementById('formSectionOwner');
-    const tabStudent = document.getElementById('tabBtnStudent');
-    const tabOwner = document.getElementById('tabBtnOwner');
-
-    if (role === 'pemilik') {
-        studentSec.style.display = 'none';
-        ownerSec.style.display = 'block';
-        tabStudent.className = 'flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        tabOwner.className = 'flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-700 shadow-sm border border-slate-200';
-    } else {
-        studentSec.style.display = 'block';
-        ownerSec.style.display = 'none';
-        tabStudent.className = 'flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-700 shadow-sm border border-slate-200';
-        tabOwner.className = 'flex-1 py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-    }
-}
-</script>
+<script src="{% static 'js/auth.js' %}" defer></script>
 {% endblock %}

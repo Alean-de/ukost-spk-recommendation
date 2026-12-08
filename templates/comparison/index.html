@@ -4,91 +4,320 @@
 {% block title %}Bandingkan Kost{% endblock %}
 {% block nav_bandingkan %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Bandingkan Kost
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "cp-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.cp-page {
+    --cp-ink: #17212b;
+    --cp-muted: #5f6b77;
+    --cp-line: #e1e7ef;
+    --cp-line-strong: #c8d2df;
+    --cp-canvas: #f5f8fc;
+    --cp-surface: #ffffff;
+    --cp-primary: var(--primary-500, #2563eb);
+    --cp-primary-deep: var(--primary-700, #1e3a8a);
+    --cp-primary-soft: var(--primary-50, #eff6ff);
+    --cp-warn: #b42318;
+    --cp-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--cp-ink);
+    background: var(--cp-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 4rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.cp-page *:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.cp-hero { background: var(--cp-primary-deep); color: #ffffff; padding: 2.5rem 0 2.25rem; }
+
+.cp-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+}
+
+.cp-hero h1 {
+    font-family: var(--cp-display);
+    font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+}
+
+.cp-hero-sub { margin: 0; color: rgba(255, 255, 255, 0.8); max-width: 56ch; }
+.cp-hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.cp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cp-btn-primary { background: var(--cp-primary); color: #ffffff; }
+.cp-btn-primary:hover { background: var(--cp-primary-deep); color: #ffffff; text-decoration: none; }
+.cp-btn-ghost { background: var(--cp-surface); color: var(--cp-ink); border-color: var(--cp-line-strong); }
+.cp-btn-ghost:hover { background: var(--cp-canvas); color: var(--cp-ink); text-decoration: none; }
+.cp-btn-outline-light { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+.cp-btn-outline-light:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; text-decoration: none; }
+.cp-btn-light { background: #ffffff; color: var(--cp-primary-deep); }
+.cp-btn-light:hover { background: var(--cp-primary-soft); color: var(--cp-primary-deep); text-decoration: none; }
+.cp-btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+
+/* ---------- Pilih kost ---------- */
+.cp-main { padding-top: 1.75rem; }
+
+.cp-add {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.9rem;
+    margin-bottom: 1.5rem;
+}
+
+.cp-add label { margin: 0; font-weight: 600; font-size: 0.95rem; }
+
+.cp-select {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1 1 280px;
+    max-width: 480px;
+    height: 44px;
+    padding: 0 36px 0 14px;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--cp-ink);
+    background: var(--cp-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2366727d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.cp-select:focus { outline: 0; border-color: var(--cp-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-primary) 20%, transparent); }
+
+.cp-hint { display: none; margin: 0 0 0.6rem 0; font-size: 0.85rem; color: var(--cp-muted); }
+
+/* ---------- Matriks ---------- */
+.cp-card { background: var(--cp-surface); border: 1px solid var(--cp-line); border-radius: 16px; overflow: hidden; }
+.cp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.cp-table { width: 100%; min-width: 780px; border-collapse: collapse; table-layout: fixed; margin: 0; }
+
+.cp-table th.cp-label-col,
+.cp-table td.cp-label {
+    width: 200px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--cp-surface);
+    text-align: left;
+}
+
+.cp-label-col { padding: 1rem 1.25rem; vertical-align: bottom; font-size: 0.85rem; font-weight: 600; color: var(--cp-muted); border-bottom: 1px solid var(--cp-line-strong); }
+
+.cp-table th.kost-col { padding: 0; vertical-align: top; border-left: 1px solid var(--cp-line); border-bottom: 1px solid var(--cp-line-strong); font-weight: 400; }
+
+.cp-col { position: relative; padding: 1rem; text-align: left; }
+
+.cp-thumb { aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #dfe6ef; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: center; color: #8b969f; }
+.cp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.cp-type { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 6px; background: var(--cp-primary-soft); color: var(--cp-primary-deep); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.35rem; }
+
+.cp-name { font-family: var(--cp-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin: 0 0 0.4rem 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cp-name a { color: var(--cp-ink); text-decoration: none; }
+.cp-name a:hover { color: var(--cp-primary-deep); }
+
+.cp-metrics { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.cp-metric { flex: 1; min-width: 0; padding: 0.45rem 0.65rem; border-radius: 10px; background: var(--cp-primary-soft); }
+.cp-metric span { display: block; font-size: 0.72rem; font-weight: 600; color: var(--cp-muted); }
+.cp-metric strong { display: block; font-family: var(--cp-display); font-size: 1.3rem; line-height: 1.15; color: var(--cp-primary-deep); font-variant-numeric: tabular-nums; }
+.cp-metric em { display: block; font-style: normal; font-size: 0.72rem; color: var(--cp-muted); }
+
+.cp-prefbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 1rem; margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--cp-primary-soft); color: var(--cp-primary-deep); font-size: 0.9rem; }
+.cp-prefbar i { margin-right: 0.4rem; }
+.cp-prefbar .cp-note { flex-basis: 100%; color: var(--cp-muted); font-size: 0.82rem; }
+
+.cp-val-big { font-family: var(--cp-display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.cp-val-sub { display: block; font-size: 0.78rem; font-weight: 500; color: var(--cp-muted); }
+.cp-meter { height: 6px; max-width: 150px; margin: 0.45rem auto 0; border-radius: 6px; background: #e3e9f1; overflow: hidden; }
+.cp-meter-fill { height: 100%; border-radius: 6px; background: var(--cp-primary); }
+.cp-na { color: #98a3ae; }
+.cp-warn-text { color: var(--cp-warn); font-weight: 600; }
+
+.cp-remove {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    color: #4b5763;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cp-remove:hover { color: var(--cp-warn); }
+
+.cp-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; min-height: 190px; text-align: center; border: 1px dashed var(--cp-line-strong); border-radius: 10px; color: var(--cp-muted); font-size: 0.9rem; }
+
+.cp-section td { padding: 0.55rem 1.25rem; background: var(--cp-canvas); font-size: 0.82rem; font-weight: 700; color: var(--cp-primary-deep); border-top: 1px solid var(--cp-line); border-bottom: 1px solid var(--cp-line); }
+
+.cp-row td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--cp-line); vertical-align: middle; text-align: center; font-size: 0.95rem; }
+.cp-row td.kost-cell { border-left: 1px solid var(--cp-line); }
+.cp-row td.cp-label { padding-left: 1.25rem; font-weight: 600; color: #3b4753; font-size: 0.9rem; }
+.cp-row td.cp-empty-cell { background: var(--cp-canvas); color: #98a3ae; }
+.cp-row td.is-best { background: var(--cp-primary-soft); color: var(--cp-primary-deep); font-weight: 700; }
+
+.cp-yes { color: var(--cp-primary); }
+.cp-no { color: #b6c0ca; }
+
+.cp-legend { margin: 0; padding: 0.8rem 1.25rem; border-top: 1px solid var(--cp-line); font-size: 0.82rem; color: var(--cp-muted); }
+.cp-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 0.4rem; vertical-align: -1px; border-radius: 3px; background: var(--cp-primary-soft); border: 1px solid var(--cp-primary); }
+
+/* ---------- Kosong ---------- */
+.cp-empty { padding: 3.5rem 1.5rem; text-align: center; background: var(--cp-surface); border: 1px dashed var(--cp-line-strong); border-radius: 16px; }
+.cp-empty > i { display: block; font-size: 2rem; color: #aab4ba; margin-bottom: 0.9rem; }
+.cp-empty h3 { font-family: var(--cp-display); font-size: 1.25rem; font-weight: 700; margin: 0 0 0.4rem 0; }
+.cp-empty p { max-width: 460px; margin: 0 auto 1.4rem auto; color: var(--cp-muted); }
+.cp-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 767px) {
+    .cp-hero { padding: 1.75rem 0 1.5rem; }
+    .cp-hero-actions { width: 100%; }
+    .cp-hero-actions .cp-btn { flex: 1 1 auto; }
+    .cp-select { max-width: none; flex-basis: 100%; }
+    .cp-add .cp-btn { width: 100%; }
+    .cp-hint { display: block; }
+    .cp-table th.cp-label-col,
+    .cp-table td.cp-label { width: 130px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-page * { transition: none !important; }
+}
+
+/* ---------- Cetak / simpan PDF ---------- */
+@media print {
+    .navbar, .site-footer, .nav-menu, .cp-noprint { display: none !important; }
+    .cp-page { background: #ffffff; padding: 0; min-height: 0; }
+    .cp-hero { background: none !important; color: #000000; padding: 0 0 1rem 0; }
+    .cp-hero h1 { color: #000000; }
+    .cp-hero-sub { color: #333333; }
+    .cp-card { border-radius: 0; }
+    .cp-scroll { overflow: visible; }
+    .cp-table { min-width: 0; }
+    .cp-table td.cp-label, .cp-table th.cp-label-col { position: static; }
+    .cp-remove { display: none; }
+    .cp-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="comparison-page-wrapper py-5">
-    <div class="container container-wide">
-        
-        <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-            <div>
-                <h1 class="h2 font-weight-bold">Bandingkan Kost Pilihan</h1>
-                <p class="text-muted">Bandingkan spesifikasi, harga sewa, fasilitas, dan skor kecocokan SPK hingga 3 kost sekaligus.</p>
-            </div>
-            <div class="comparison-top-actions d-flex flex-wrap gap-2">
-                <a href="{% url 'rekomendasi' %}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-arrow-left mr-1"></i> Kembali ke Hasil Rekomendasi
-                </a>
-                <button class="btn btn-outline-info btn-sm" id="btnPrintCompare">
-                    <i class="fas fa-print mr-1"></i> Cetak / Unduh PDF Ringkasan
-                </button>
-                <button class="btn btn-outline-danger btn-sm" id="btnClearCompare">
-                    <i class="fas fa-trash-alt mr-1"></i> Bersihkan Semua
-                </button>
-            </div>
-        </div>
+<div class="cp-page">
 
-        <!-- Add Kost Selector Bar -->
-        <div class="card p-3 mb-4 bg-light shadow-sm border">
-            <div class="d-flex align-items-center flex-wrap gap-3" id="addKostBar">
-                <label for="addKostSelect" class="font-weight-600 mb-0">
-                    <i class="fas fa-plus-circle text-primary mr-1"></i> Tambahkan Kost ke Matriks:
-                </label>
-                <select id="addKostSelect" class="form-control form-select form-control-sm flex-grow-1" style="max-width: 450px;">
-                    <option value="">-- Pilih kost untuk dibandingkan --</option>
-                    {% for k in all_kost %}
-                    <option value="{{ k.id }}">{{ k.name }} ({{ k.room_type }} - {{ k.price_display }})</option>
-                    {% endfor %}
-                </select>
-                <button class="btn btn-primary btn-sm" id="btnAddKostToCompare">
-                    <i class="fas fa-plus mr-1"></i> Tambahkan
-                </button>
+    <header class="cp-hero">
+        <div class="container container-wide">
+            <div class="cp-hero-top">
+                <div>
+                    <h1>Bandingkan kost pilihan</h1>
+                    <p class="cp-hero-sub">Bandingkan harga sewa, jarak, ukuran kamar, fasilitas, dan skor kecocokan hingga 3 kost sekaligus.</p>
+                </div>
+                <div class="cp-hero-actions cp-noprint">
+                    <a href="{% url 'rekomendasi' %}" class="cp-btn cp-btn-outline-light">
+                        <i class="fas fa-arrow-left"></i> Kembali ke hasil
+                    </a>
+                    <button type="button" class="cp-btn cp-btn-outline-light" id="btnPrintCompare">
+                        <i class="fas fa-print"></i> Cetak atau simpan PDF
+                    </button>
+                    <button type="button" class="cp-btn cp-btn-light" id="btnClearCompare">
+                        <i class="fas fa-trash-alt"></i> Kosongkan
+                    </button>
+                </div>
             </div>
         </div>
+    </header>
 
-        <!-- Mobile Horizontal Scroll Tip -->
-        <div class="d-md-none text-muted small mb-2 p-2 bg-light rounded d-flex align-items-center gap-2 border">
-            <i class="fas fa-arrows-alt-h text-primary"></i>
-            <span>Geser tabel ke samping untuk melihat parameter & kost lainnya</span>
+    <div class="container container-wide cp-main">
+
+        <!-- Pilih kost -->
+        <div class="cp-add cp-noprint" id="addKostBar">
+            <label for="addKostSelect">Tambah kost ke tabel</label>
+            <select id="addKostSelect" class="cp-select">
+                <option value="">Pilih kost untuk dibandingkan</option>
+                {% for k in all_kost %}
+                <option value="{{ k.id }}">{{ k.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" class="cp-btn cp-btn-primary" id="btnAddKostToCompare">
+                <i class="fas fa-plus"></i> Tambahkan
+            </button>
         </div>
 
-        <!-- Matrix Table Container -->
-        <div class="comparison-matrix-card card shadow-sm overflow-hidden mb-5" id="matrixCard">
-            <div class="table-responsive">
-                <table class="table comparison-table" id="comparisonTable">
+        <div class="cp-prefbar" id="prefBar" style="display: none;"></div>
+
+        <p class="cp-hint cp-noprint"><i class="fas fa-arrows-alt-h"></i> Geser tabel ke samping untuk melihat kost lainnya.</p>
+
+        <!-- Matriks -->
+        <div class="cp-card" id="matrixCard">
+            <div class="cp-scroll table-responsive">
+                <table class="cp-table" id="comparisonTable">
                     <thead>
-                        <tr class="header-row">
-                            <th class="matrix-label-col">
-                                <div class="p-3">
-                                    <span class="text-muted text-small d-block font-weight-bold">PARAMETER KOST</span>
-                                    <span class="font-weight-bold text-dark">Karakteristik & Fitur</span>
-                                </div>
-                            </th>
-                            <!-- Kost Columns Rendered Dynamically by JS -->
+                        <tr>
+                            <th class="cp-label-col">Parameter</th>
                             <th class="kost-col kost-col-1"></th>
                             <th class="kost-col kost-col-2"></th>
                             <th class="kost-col kost-col-3"></th>
                         </tr>
                     </thead>
-                    <tbody id="comparisonTbody">
-                        <!-- Dynamic Rows Injected by JS -->
-                    </tbody>
+                    <tbody id="comparisonTbody"></tbody>
                 </table>
             </div>
+            <p class="cp-legend"><i></i>Sel berwarna biru menandai nilai terbaik pada baris itu (skor SPK dan kecocokan fasilitas tertinggi, harga termurah, jarak terdekat, kamar terluas).</p>
         </div>
 
-        <!-- Empty state fallback if none selected -->
-        <div class="empty-compare-state text-center p-5 card" id="emptyCompareBox" style="display: none;">
-            <i class="fas fa-columns fa-4x text-muted mb-3"></i>
-            <h3 class="h4 font-weight-bold">Belum Ada Kost yang Dipilih untuk Dibandingkan</h3>
-            <p class="text-muted max-w-md mx-auto mb-4">
-                Pilih kost dari dropdown di atas atau telusuri kartu kost pada halaman hasil rekomendasi untuk memulai perbandingan berdampingan.
-            </p>
-            <div class="d-flex justify-content-center gap-2">
-                <a href="{% url 'rekomendasi' %}" class="btn btn-primary">
-                    <i class="fas fa-search mr-2"></i> Jelajahi Hasil Rekomendasi
+        <!-- Kosong -->
+        <div class="cp-empty" id="emptyCompareBox" style="display: none;">
+            <i class="fas fa-columns"></i>
+            <h3>Belum ada kost untuk dibandingkan</h3>
+            <p>Pilih kost dari daftar di atas, atau tekan ikon bandingkan pada kartu di halaman hasil rekomendasi.</p>
+            <div class="cp-empty-actions">
+                <a href="{% url 'rekomendasi' %}" class="cp-btn cp-btn-primary">
+                    <i class="fas fa-search"></i> Lihat hasil rekomendasi
                 </a>
-                <button type="button" class="btn btn-outline-primary" id="btnRestoreDemo">
-                    <i class="fas fa-history mr-2"></i> Tampilkan Demo (2 Kost)
+                <button type="button" class="cp-btn cp-btn-ghost" id="btnRestoreDemo">
+                    <i class="fas fa-history"></i> Tampilkan demo (2 kost)
                 </button>
             </div>
         </div>
@@ -98,11 +327,51 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ all_kost|json_script:"kost-data" }}
+{{ compare_page_state|json_script:"compare-page-state" }}
 <script>
-const ALL_KOST = {{ all_kost_json|safe }};
+const readJson = (id, fallback) => {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    try {
+        let data = JSON.parse(el.textContent || 'null');
+        if (typeof data === 'string') data = JSON.parse(data); // jaga-jaga jika ter-encode dua kali
+        return data === null || data === undefined ? fallback : data;
+    } catch (e) {
+        console.error('Gagal membaca data ' + id + ':', e);
+        return fallback;
+    }
+};
+
+const ALL_KOST = (() => { const d = readJson('kost-data', []); return Array.isArray(d) ? d : []; })();
+const PAGE = readJson('compare-page-state', {});
+const URL_FASILITAS = "{% url 'fasilitas' %}";
+const URL_CARI = "{% url 'cari_kost' %}";
+
+// Semua data berikut berasal dari request.session (diisi views.py), bukan localStorage:
+//   SPK            -> hasil TOPSIS pencarian aktif di sesi ini (active=false jika belum ada pencarian)
+//   FACILITY_FILTER-> fasilitas pilihan user: pencarian saat ini, atau pencarian sebelumnya
+//   PREFS          -> kampus, anggaran, dan radius dari pencarian yang sedang berjalan
+const SPK = PAGE.spk && PAGE.spk.active ? PAGE.spk : { active: false, items: {} };
+const FACILITY_FILTER = PAGE.facilityFilter || { source: 'none', items: [] };
+const DEFAULT_FACILITIES = Array.isArray(PAGE.defaultFacilities) ? PAGE.defaultFacilities : [];
+const PREFS = PAGE.prefs || {};
+const MAX_SLOTS = Number(PAGE.compareMax) || 3;
+
+// Isi awal daftar bandingkan dari server agar tidak ada kedipan
+if (window.UKostCompare) {
+    window.UKostCompare.init({ ids: PAGE.compareIds || [], max: MAX_SLOTS });
+}
+
+const notifyUser = (msg, type = 'info') => {
+    if (window.Toast && typeof window.Toast.show === 'function') {
+        window.Toast.show(msg, type);
+    } else if (type === 'warning') {
+        alert(msg);
+    }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
-    const table = document.getElementById('comparisonTable');
     const matrixCard = document.getElementById('matrixCard');
     const tbody = document.getElementById('comparisonTbody');
     const emptyBox = document.getElementById('emptyCompareBox');
@@ -110,26 +379,75 @@ document.addEventListener('DOMContentLoaded', () => {
     const addBtn = document.getElementById('btnAddKostToCompare');
     const clearBtn = document.getElementById('btnClearCompare');
     const restoreDemoBtn = document.getElementById('btnRestoreDemo');
+    const prefBar = document.getElementById('prefBar');
+
+    const getGenderLabel = (k) => k.room_type || k.gender_type || 'Campur';
+    const getFacilityList = (k) => Array.isArray(k.facilities) ? k.facilities : [];
+    const normName = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtRupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    const NA = '<span class="cp-na">-</span>';
+    const checkIcon = ok => ok
+        ? '<i class="fas fa-check cp-yes" aria-label="Ada"></i>'
+        : '<i class="fas fa-times cp-no" aria-label="Tidak ada"></i>';
+
+    const currentIds = () => (window.UKostCompare ? window.UKostCompare.snapshot().ids : []);
 
     const updateSelectOptions = (compareIds) => {
         if (!addSelect) return;
         const stringIds = compareIds.map(String);
-        addSelect.innerHTML = '<option value="">-- Pilih kost untuk dibandingkan --</option>' +
+        addSelect.innerHTML = '<option value="">Pilih kost untuk dibandingkan</option>' +
             ALL_KOST.map(k => {
                 const isSelected = stringIds.includes(String(k.id));
-                const suffix = isSelected ? ' [Sudah Ditambahkan]' : '';
-                return `<option value="${k.id}" ${isSelected ? 'disabled class="text-muted"' : ''}>${k.name} (${k.room_type} - ${k.price_display})${suffix}</option>`;
+                const suffix = isSelected ? ' [Sudah ditambahkan]' : '';
+                const priceNum = Number(k.price || 0);
+                return `<option value="${escHtml(k.id)}" ${isSelected ? 'disabled' : ''}>${escHtml(k.name)} (${escHtml(getGenderLabel(k))} - Rp${priceNum.toLocaleString('id-ID')})${suffix}</option>`;
             }).join('');
     };
 
+    const distanceKm = (k, n) => {
+        const v = k['distance_campus_' + n] ?? (n === '1' ? k.distance : null);
+        if (v === null || v === undefined || v === '') return null;
+        const num = Number(v);
+        return Number.isFinite(num) ? num : null;
+    };
+
+    // Menentukan indeks kolom dengan nilai terbaik (min / max) pada satu baris
+    const bestIndexes = (selectedKost, valueFn, mode) => {
+        if (selectedKost.length < 2 || !valueFn) return [];
+        const vals = selectedKost.map(k => {
+            const n = Number(valueFn(k));
+            return Number.isFinite(n) && n > 0 ? n : null;
+        });
+        const valid = vals.filter(v => v !== null);
+        if (valid.length < 2) return [];
+        const target = mode === 'min' ? Math.min(...valid) : Math.max(...valid);
+        if (valid.every(v => v === target)) return []; // semua sama, tidak ada yang menonjol
+        return vals.map((v, i) => (v === target ? i : -1)).filter(i => i !== -1);
+    };
+
+    // Kost punya fasilitas? Cocokkan lewat ID fasilitas bila ada, jika tidak lewat nama
+    const hasFac = (k, fac) => {
+        if (fac.id !== undefined && fac.id !== null && Array.isArray(k.facility_ids)) {
+            return k.facility_ids.map(Number).includes(Number(fac.id));
+        }
+        const target = normName(fac.name);
+        return getFacilityList(k).some(f => normName(f) === target);
+    };
+
+    const spkOf = k => (SPK.active ? SPK.items[String(k.id)] || null : null);
+
     const renderComparison = () => {
-        let compareIds = Storage.getCompareList();
+        const compareIds = currentIds();
         updateSelectOptions(compareIds);
 
-        const selectedKost = compareIds.map(id => ALL_KOST.find(k => String(k.id) === String(id))).filter(Boolean);
+        const selectedKost = compareIds
+            .map(id => ALL_KOST.find(k => String(k.id) === String(id)))
+            .filter(Boolean);
 
         if (selectedKost.length === 0) {
             if (matrixCard) matrixCard.style.display = 'none';
+            if (prefBar) prefBar.style.display = 'none';
             if (emptyBox) emptyBox.style.display = 'block';
             return;
         }
@@ -137,123 +455,245 @@ document.addEventListener('DOMContentLoaded', () => {
         if (matrixCard) matrixCard.style.display = 'block';
         if (emptyBox) emptyBox.style.display = 'none';
 
-        // Render Thead Kost Headers
-        for (let i = 1; i <= 3; i++) {
+        // ---- Konteks preferensi (dari session) ----
+        const campusN = String(PREFS.campus) === '2' ? '2' : '1';
+        const otherN = campusN === '1' ? '2' : '1';
+        const budget = Number(PREFS.budget) || 0;
+        const radiusM = Number(PREFS.maxDistance) || 0;
+
+        // ---- Fasilitas yang dibandingkan ----
+        // 1) pilihan user (pencarian saat ini atau sebelumnya)
+        // 2) tanpa pilihan: gabungan fasilitas kost yang dibandingkan
+        // 3) tetap kosong: daftar fasilitas dari database
+        const userFacilities = Array.isArray(FACILITY_FILTER.items) ? FACILITY_FILTER.items : [];
+        let facilityRows = userFacilities;
+        let facilitySection;
+
+        if (userFacilities.length) {
+            facilitySection = FACILITY_FILTER.source === 'current'
+                ? `Fasilitas pilihanmu (${userFacilities.length})`
+                : `Fasilitas dari pencarian sebelumnya (${userFacilities.length})`;
+        } else {
+            const counts = new Map();
+            selectedKost.forEach(k => {
+                new Set(getFacilityList(k).map(String)).forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
+            });
+            // Fasilitas yang tidak dimiliki semua kost tampil lebih dulu karena paling berguna untuk membedakan
+            facilityRows = Array.from(counts.entries())
+                .sort((a, b) => ((a[1] === selectedKost.length) - (b[1] === selectedKost.length)) || a[0].localeCompare(b[0], 'id'))
+                .map(([name]) => ({ name }));
+            if (!facilityRows.length) facilityRows = DEFAULT_FACILITIES;
+            facilitySection = 'Fasilitas umum';
+        }
+
+        const facMatch = k => {
+            const total = userFacilities.length;
+            const matched = userFacilities.filter(f => hasFac(k, f)).length;
+            return { matched, total, pct: total ? Math.round((matched / total) * 100) : null };
+        };
+
+        // ---- Kartu kost di bagian atas tabel ----
+        const metricsHtml = k => {
+            const parts = [];
+            if (SPK.active) {
+                const s = spkOf(k);
+                parts.push(`<div class="cp-metric">
+                        <span>Skor SPK</span>
+                        <strong>${s ? s.score + '%' : '-'}</strong>
+                        <em>${s && s.rank ? 'Peringkat ' + s.rank : 'Di luar hasil'}</em>
+                    </div>`);
+            }
+            if (userFacilities.length) {
+                const fm = facMatch(k);
+                parts.push(`<div class="cp-metric">
+                        <span>Fasilitas</span>
+                        <strong>${fm.matched}/${fm.total}</strong>
+                        <em>${fm.pct}% cocok</em>
+                    </div>`);
+            }
+            return parts.length ? `<div class="cp-metrics">${parts.join('')}</div>` : '';
+        };
+
+        // ---- Bar info di atas tabel ----
+        if (prefBar) {
+            let msg;
+            if (userFacilities.length && FACILITY_FILTER.source === 'current') {
+                msg = `<span><i class="fas fa-check-circle"></i>Dibandingkan dengan <strong>${userFacilities.length} fasilitas pilihanmu</strong> dari pencarian saat ini.</span>
+                       <a href="${URL_FASILITAS}" class="cp-btn cp-btn-ghost cp-btn-sm cp-noprint">Ubah pilihan</a>`;
+            } else if (userFacilities.length) {
+                msg = `<span><i class="fas fa-history"></i>Memakai <strong>${userFacilities.length} fasilitas</strong> dari pencarian sebelumnya.</span>
+                       <a href="${URL_CARI}" class="cp-btn cp-btn-ghost cp-btn-sm cp-noprint">Cari ulang</a>`;
+            } else {
+                msg = `<span><i class="fas fa-info-circle"></i>Belum ada fasilitas pilihan, jadi tabel memakai gabungan fasilitas dari kost yang dibandingkan.</span>
+                       <a href="${URL_CARI}" class="cp-btn cp-btn-ghost cp-btn-sm cp-noprint">Mulai pencarian</a>`;
+            }
+            if (!SPK.active) {
+                msg += `<span class="cp-note">Skor SPK muncul setelah kamu menjalankan pencarian dan melihat hasil rekomendasi di sesi ini.</span>`;
+            }
+            prefBar.innerHTML = msg;
+            prefBar.style.display = 'flex';
+        }
+
+        for (let i = 1; i <= MAX_SLOTS; i++) {
             const col = document.querySelector('.kost-col-' + i);
             if (!col) continue;
 
             const kost = selectedKost[i - 1];
+            col.style.display = 'table-cell';
             if (kost) {
-                col.style.display = 'table-cell';
                 col.innerHTML = `
-                    <div class="compare-card-header p-3 text-center position-relative">
-                        <button class="btn-remove-compare" data-remove-id="${kost.id}" title="Hapus dari perbandingan">&times;</button>
-                        <div class="compare-thumb-placeholder mb-2" style="height: 100px; border-radius: 8px; overflow: hidden; background: #0f172a;">
-                            ${kost.image ? `<img src="${kost.image}" alt="${kost.name}" style="width: 100%; height: 100%; object-fit: cover;">` : `<i class="fas fa-home fa-2x text-muted mt-4"></i>`}
+                    <div class="cp-col">
+                        <button type="button" class="btn-remove-compare cp-remove cp-noprint" data-remove-id="${escHtml(kost.id)}" title="Hapus dari perbandingan" aria-label="Hapus ${escHtml(kost.name)} dari perbandingan">&times;</button>
+                        <div class="cp-thumb">
+                            ${kost.image ? `<img src="${escHtml(kost.image)}" alt="${escHtml(kost.name)}">` : `<i class="fas fa-home fa-2x"></i>`}
                         </div>
-                        <span class="badge badge-primary badge-sm mb-1">${kost.room_type}</span>
-                        <h4 class="compare-kost-name text-truncate mb-1" title="${kost.name}">
-                            <a href="/kost/${kost.id}/">${kost.name}</a>
-                        </h4>
-                        <div class="compare-score-badge">
-                            <i class="fas fa-star text-accent mr-1"></i> Skor SPK: <strong>${kost.score}%</strong>
-                        </div>
+                        <span class="cp-type">${escHtml(getGenderLabel(kost))}</span>
+                        <h4 class="cp-name" title="${escHtml(kost.name)}"><a href="/kost/${escHtml(kost.id)}/">${escHtml(kost.name)}</a></h4>
+                        ${metricsHtml(kost)}
                     </div>
                 `;
             } else {
-                col.style.display = 'table-cell';
                 col.innerHTML = `
-                    <div class="compare-card-header p-3 text-center empty-col-slot">
-                        <div class="slot-icon mb-2"><i class="fas fa-plus-circle fa-2x text-primary opacity-50"></i></div>
-                        <p class="text-small text-muted mb-2">Slot Kosong (${i}/3)</p>
-                        <button type="button" class="btn btn-outline-primary btn-sm btn-focus-add">
-                            <i class="fas fa-plus mr-1"></i> Tambah Kost
-                        </button>
+                    <div class="cp-col">
+                        <div class="cp-slot cp-noprint">
+                            <span>Slot kosong (${i}/${MAX_SLOTS})</span>
+                            <button type="button" class="btn-focus-add cp-btn cp-btn-ghost cp-btn-sm">
+                                <i class="fas fa-plus"></i> Tambah kost
+                            </button>
+                        </div>
                     </div>
                 `;
             }
         }
 
-        // Render Table Rows (Specifications & Parameters)
-        const rowsConfig = [
-            { section: 'Kalkulasi & Rekomendasi SPK' },
-            { label: 'Skor Total Kecocokan', render: k => `<span class="badge badge-success font-weight-bold" style="font-size: 1rem;">${k.score}% Cocok</span>` },
-            { label: 'Nilai Kriteria Harga', render: k => `<strong>${k.scores ? k.scores.harga : 90}%</strong>` },
-            { label: 'Nilai Kriteria Jarak', render: k => `<strong>${k.scores ? k.scores.jarak : 90}%</strong>` },
-            { label: 'Nilai Kriteria Fasilitas', render: k => `<strong>${k.scores ? k.scores.fasilitas : 90}%</strong>` },
-            { label: 'Nilai Kriteria Keamanan', render: k => `<strong>${k.scores ? k.scores.keamanan : 90}%</strong>` },
-            { label: 'Rating Ulasan Mahasiswa', render: k => `<i class="fas fa-star text-accent"></i> ${k.rating} / 5.0` },
-            
-            { section: 'Biaya Sewa & Syarat' },
-            { label: 'Harga Sewa Bulanan', render: k => `<span class="price-val text-primary font-weight-bold" style="font-size: 1.1rem;">${k.price_display}</span> / bulan` },
-            { label: 'Biaya Listrik', render: k => k.electricity_included ? '<span class="text-success"><i class="fas fa-check-circle"></i> Sudah Termasuk</span>' : '<span class="text-muted"><i class="fas fa-times-circle"></i> Token Mandiri</span>' },
-            
-            { section: 'Lokasi & Dimensi' },
-            { label: 'Jarak ke UKRIDA', render: k => `<strong><i class="fas fa-route text-primary mr-1"></i> ${k.distance} km</strong>` },
-            { label: 'Ukuran Kamar', render: k => `${k.room_size}` },
-            { label: 'Kamar Mandi', render: k => k.bathroom ? '<span class="text-success"><i class="fas fa-check-circle"></i> Dalam Kamar</span>' : '<span class="text-muted">Luar / Bersama</span>' },
-            { label: 'Ketersediaan Kamar', render: k => `<span class="badge badge-info">${k.availability} Kamar Kosong</span>` },
-            
-            { section: 'Fasilitas & Keamanan' },
-            { label: 'Pendingin (AC)', render: k => k.ac ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Koneksi Wi-Fi', render: k => k.wifi ? `<span class="text-success"><i class="fas fa-check"></i> ${k.wifi_speed || 'Tersedia'}</span>` : '<i class="fas fa-times text-muted"></i>' },
-            { label: 'Dapur Bersama', render: k => k.kitchen ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Layanan Laundry', render: k => k.laundry ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Parkir Kendaraan', render: k => k.parking ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Kamera CCTV', render: k => k.cctv ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Security 24 Jam', render: k => k.security ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            { label: 'Akses 24 Jam Bebas', render: k => k.access_24h ? '<i class="fas fa-check text-success fa-lg"></i>' : '<i class="fas fa-times text-muted fa-lg"></i>' },
-            
-            { section: 'Tindakan' },
-            { 
-                label: 'Aksi Langsung', 
-                render: k => `
-                    <div class="d-flex flex-column gap-2 p-2">
-                        <a href="/kost/${k.id}/" class="btn btn-primary btn-sm btn-block">Detail Lengkap</a>
-                    </div>
-                ` 
+        const rowsConfig = [];
+
+        // 1. Kecocokan dengan preferensi. Baris Skor SPK hanya ada jika sesi ini punya hasil TOPSIS.
+        const matchRows = [];
+        if (SPK.active) {
+            matchRows.push({
+                label: 'Skor SPK',
+                render: k => {
+                    const s = spkOf(k);
+                    return s
+                        ? `<div class="cp-val-big">${s.score}%</div><div class="cp-meter"><div class="cp-meter-fill" style="width: ${s.score}%;"></div></div>`
+                        : NA;
+                },
+                value: k => (spkOf(k) || {}).score, best: 'max'
+            });
+            [['harga', 'Skor harga'], ['jarak', 'Skor jarak'], ['fasilitas', 'Skor fasilitas']].forEach(([key, label]) => {
+                matchRows.push({
+                    label: label,
+                    render: k => { const s = spkOf(k); return s ? `${s[key]}%` : NA; },
+                    value: k => (spkOf(k) || {})[key], best: 'max'
+                });
+            });
+        }
+        if (userFacilities.length) {
+            matchRows.push({
+                label: `Kecocokan fasilitas (${userFacilities.length} dipilih)`,
+                render: k => {
+                    const fm = facMatch(k);
+                    return `<div class="cp-val-big">${fm.matched}/${fm.total}</div><span class="cp-val-sub">${fm.pct}% fasilitas terpenuhi</span><div class="cp-meter"><div class="cp-meter-fill" style="width: ${fm.pct}%;"></div></div>`;
+                },
+                value: k => facMatch(k).pct, best: 'max'
+            });
+        }
+        if (budget) {
+            matchRows.push({
+                label: `Sesuai anggaran (maks. ${fmtRupiah(budget)})`,
+                render: k => checkIcon(Number(k.price || 0) <= budget)
+            });
+        }
+        if (radiusM) {
+            matchRows.push({
+                label: `Dalam radius ${radiusM} m dari Kampus ${campusN}`,
+                render: k => { const d = distanceKm(k, campusN); return d === null ? NA : checkIcon(d * 1000 <= radiusM); }
+            });
+        }
+        if (matchRows.length) {
+            rowsConfig.push({ section: 'Kecocokan dengan preferensimu' });
+            matchRows.forEach(r => rowsConfig.push(r));
+        }
+
+        // 2. Informasi utama
+        rowsConfig.push({ section: 'Informasi utama' });
+        rowsConfig.push({
+            label: 'Harga sewa bulanan',
+            render: k => k.price_display || fmtRupiah(k.price),
+            value: k => k.price, best: 'min'
+        });
+        rowsConfig.push({ label: 'Deposit', render: k => k.deposit_display || NA });
+        rowsConfig.push({
+            label: `Jarak ke Kampus ${campusN}`,
+            render: k => { const d = distanceKm(k, campusN); return d === null ? NA : `${d} km`; },
+            value: k => distanceKm(k, campusN), best: 'min'
+        });
+        rowsConfig.push({
+            label: `Jarak ke Kampus ${otherN}`,
+            render: k => { const d = distanceKm(k, otherN); return d === null ? NA : `${d} km`; },
+            value: k => distanceKm(k, otherN), best: 'min'
+        });
+        rowsConfig.push({
+            label: 'Ukuran kamar',
+            render: k => k.room_size ? `${escHtml(k.room_size)} m²` : NA,
+            value: k => parseFloat(k.room_size), best: 'max'
+        });
+        rowsConfig.push({
+            label: 'Listrik sudah termasuk',
+            render: k => (k.electricity_included === undefined || k.electricity_included === null) ? NA : checkIcon(!!k.electricity_included)
+        });
+        rowsConfig.push({
+            label: 'Ketersediaan kamar',
+            render: k => {
+                if (k.availability === undefined || k.availability === null) return NA;
+                return Number(k.availability)
+                    ? '<span class="cp-yes">Ada kamar kosong</span>'
+                    : '<span class="cp-warn-text">Daftar tunggu</span>';
             }
-        ];
+        });
+
+        // 3. Fasilitas (dinamis, tanpa daftar tetap)
+        if (facilityRows.length) {
+            rowsConfig.push({ section: facilitySection });
+            facilityRows.forEach(fac => {
+                rowsConfig.push({ label: escHtml(fac.name), render: k => checkIcon(hasFac(k, fac)) });
+            });
+        }
+
+        // 4. Tindakan
+        rowsConfig.push({ section: 'Tindakan' });
+        rowsConfig.push({
+            label: 'Detail',
+            render: k => `<a href="/kost/${escHtml(k.id)}/" class="cp-btn cp-btn-primary cp-btn-sm cp-noprint">Detail lengkap</a>`
+        });
 
         let html = '';
         rowsConfig.forEach(row => {
             if (row.section) {
-                html += `
-                    <tr class="section-row bg-light">
-                        <td colspan="4" class="font-weight-bold text-primary py-2 px-3">
-                            <i class="fas fa-caret-right mr-1"></i> ${row.section}
-                        </td>
-                    </tr>
-                `;
-            } else {
-                html += `
-                    <tr class="data-row">
-                        <td class="param-title-cell font-weight-500 text-dark bg-white px-3 py-2">${row.label}</td>
-                `;
-                for (let i = 0; i < 3; i++) {
-                    const kost = selectedKost[i];
-                    if (kost) {
-                        html += `<td class="param-val-cell text-center px-3 py-2">${row.render(kost)}</td>`;
-                    } else {
-                        html += `<td class="param-val-cell text-center text-muted px-3 py-2 bg-light">-</td>`;
-                    }
-                }
-                html += `</tr>`;
+                html += `<tr class="cp-section"><td colspan="${MAX_SLOTS + 1}">${escHtml(row.section)}</td></tr>`;
+                return;
             }
+            const best = bestIndexes(selectedKost, row.value, row.best);
+            html += `<tr class="cp-row"><td class="cp-label">${row.label}</td>`;
+            for (let i = 0; i < MAX_SLOTS; i++) {
+                const kost = selectedKost[i];
+                if (kost) {
+                    const cls = best.includes(i) ? 'kost-cell is-best' : 'kost-cell';
+                    html += `<td class="${cls}"${best.includes(i) ? ' title="Terbaik pada baris ini"' : ''}>${row.render(kost)}</td>`;
+                } else {
+                    html += `<td class="kost-cell cp-empty-cell">-</td>`;
+                }
+            }
+            html += `</tr>`;
         });
 
         tbody.innerHTML = html;
 
-        // Attach remove buttons
         document.querySelectorAll('.btn-remove-compare').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = String(btn.dataset.removeId);
-                Storage.removeFromCompare(id);
-                renderComparison();
-            });
+            btn.addEventListener('click', () => window.UKostCompare.remove(btn.dataset.removeId));
         });
 
-        // Attach focus add buttons from empty slots
         document.querySelectorAll('.btn-focus-add').forEach(btn => {
             btn.addEventListener('click', () => {
                 addSelect.focus();
@@ -262,60 +702,46 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // Add selected
-    const handleAddKost = () => {
-        const id = String(addSelect.value).trim();
-        if (!id) {
-            Toast.show('Silakan pilih salah satu kost dari daftar terlebih dahulu!', 'warning');
-            return;
-        }
-        Storage.addToCompare(id);
-        addSelect.value = '';
-        renderComparison();
-    };
-
-    if (addBtn) addBtn.addEventListener('click', handleAddKost);
-    if (addSelect) {
-        addSelect.addEventListener('change', () => {
-            if (addSelect.value) {
-                handleAddKost();
+    if (addBtn) {
+        addBtn.addEventListener('click', () => {
+            const id = String(addSelect.value || '').trim();
+            if (!id) {
+                notifyUser('Silakan pilih salah satu kost dari daftar terlebih dahulu!', 'warning');
+                return;
             }
+            window.UKostCompare.add(id).then(() => { addSelect.value = ''; });
         });
     }
 
-    // Clear all
     if (clearBtn) {
         clearBtn.addEventListener('click', () => {
             if (confirm('Apakah Anda ingin mengosongkan daftar perbandingan?')) {
-                Storage.saveCompareList([]);
-                renderComparison();
-                Toast.show('Daftar perbandingan telah dikosongkan', 'info');
+                window.UKostCompare.clear();
             }
         });
     }
 
-    // Restore Demo
     if (restoreDemoBtn) {
-        restoreDemoBtn.addEventListener('click', () => {
-            Storage.saveCompareList(['1', '2']);
-            renderComparison();
-            Toast.show('Menampilkan 2 kost demo untuk perbandingan', 'success');
+        restoreDemoBtn.addEventListener('click', async () => {
+            await window.UKostCompare.clear({ silent: true });
+            for (const k of ALL_KOST.slice(0, 2)) {
+                await window.UKostCompare.add(k.id, { silent: true });
+            }
+            notifyUser('Menampilkan 2 kost demo untuk perbandingan', 'success');
         });
     }
 
-    // Print / Download PDF
     const printBtn = document.getElementById('btnPrintCompare');
     if (printBtn) {
         printBtn.addEventListener('click', () => {
-            Toast.show('Membuka jendela cetak / simpan PDF...', 'info');
-            setTimeout(() => {
-                window.print();
-            }, 300);
+            notifyUser('Membuka jendela cetak / simpan PDF...', 'info');
+            setTimeout(() => window.print(), 300);
         });
     }
 
+    // Render ulang setiap daftar bandingkan berubah (tambah, hapus, kosongkan)
+    window.UKostCompare.onChange(renderComparison);
     renderComparison();
 });
 </script>
 {% endblock %}
-

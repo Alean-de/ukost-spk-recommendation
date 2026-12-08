@@ -1,0 +1,9 @@
+{% comment %}
+Pakai: {% include 'owner/owner_field.html' with field=form.name label="Nama kost" hint="Opsional" %}
+{% endcomment %}
+<div class="ow-field{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}" class="ow-label">{{ label }}{% if field.field.required %} <span class="ow-req" aria-hidden="true">*</span>{% endif %}</label>
+    {{ field }}
+    {% if hint and not field.errors %}<p class="ow-hint">{{ hint }}</p>{% endif %}
+    {% for e in field.errors %}<p class="ow-error">{{ e }}</p>{% endfor %}
+</div>

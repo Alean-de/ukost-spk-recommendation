@@ -4,260 +4,144 @@
 {% block title %}{% if is_edit %}Edit Kost: {{ kost.name }}{% else %}Tambah Listing Kost Baru{% endif %}{% endblock %}
 {% block nav_owner_create %}{% if not is_edit %}active{% endif %}{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/owner.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 64px);">
+<div class="ow-page">
     <div class="container">
-        
-        <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+
+        <div class="ow-head">
             <div>
-                <a href="{% url 'owner_kost_list' %}" class="small text-muted font-weight-500 mb-1 d-inline-block text-decoration-none">
-                    <i class="fas fa-arrow-left mr-1"></i> Kembali ke Daftar Listing
-                </a>
-                <h1 class="h4 font-weight-700 text-dark mb-0">
-                    {% if is_edit %}Edit Listing: {{ kost.name }}{% else %}Formulir Tambah Kost Baru{% endif %}
-                </h1>
+                <a href="{% url 'owner_kost_list' %}" class="ow-back"><i class="fas fa-arrow-left"></i> Kembali ke daftar listing</a>
+                <h1 class="ow-title">{% if is_edit %}Edit listing: {{ kost.name }}{% else %}Tambah kost baru{% endif %}</h1>
             </div>
             {% if is_edit %}
-                <span class="badge {{ kost.status_badge_class }}" style="font-size: 0.75rem; font-weight: 500; padding: 4px 10px; border-radius: 4px;">
-                    Status: {{ kost.get_status_display }}
-                </span>
+            <span class="badge {{ kost.status_badge_class }}">Status: {{ kost.get_status_display }}</span>
             {% endif %}
         </div>
 
-        {% if is_edit and kost.status == 'revisi' and kost.admin_notes %}
-        <div class="alert alert-warning rounded-6 p-3 mb-3 border-warning" style="font-size: 0.875rem;">
-            <strong class="d-block mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Catatan Revisi dari Administrator:</strong>
-            <span>{{ kost.admin_notes }}</span>
+        {% if is_edit and kost.status == 'revisi' and kost.owner_notes %}
+        <div class="ow-note" role="alert">
+            <strong><i class="fas fa-exclamation-triangle"></i> Catatan revisi dari administrator</strong>
+            {{ kost.owner_notes }}
         </div>
         {% endif %}
 
         <form method="POST" enctype="multipart/form-data" id="kostListingForm">
             {% csrf_token %}
 
-            <div class="row">
-                
-                <!-- LEFT COLUMN: GENERAL INFO, PRICE, SPECS, & FACILITIES -->
-                <div class="col-lg-7 mb-3">
-                    
-                    <!-- 1. Informasi Umum -->
-                    <div class="bg-white border rounded-8 p-3 p-md-4 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <h2 class="h6 font-weight-700 text-dark mb-3 border-bottom pb-2">
-                            Informasi Dasar Kost
-                        </h2>
+            <div class="ow-cols">
 
-                        <div class="mb-3">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Nama Kost *</label>
-                            {{ form.name }}
-                            {% if form.name.errors %}<small class="text-danger">{{ form.name.errors.0 }}</small>{% endif %}
+                <!-- KIRI: informasi, biaya, fasilitas -->
+                <div class="ow-stack">
+
+                    <section class="ow-section">
+                        <h2>Informasi dasar</h2>
+                        {% include 'owner/owner_field.html' with field=form.name label="Nama kost" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.gender_type label="Tipe hunian" %}
+                            {% include 'owner/owner_field.html' with field=form.room_size label="Dimensi kamar" %}
+                        </div>
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.room_available label="Kamar kosong" %}
+                            {% include 'owner/owner_field.html' with field=form.room_total label="Total kamar" %}
+                        </div>
+                        {% include 'owner/owner_field.html' with field=form.description label="Deskripsi hunian" hint="Jelaskan lingkungan, kebersihan, dan akses transportasi." %}
+                        {% include 'owner/owner_field.html' with field=form.rules label="Peraturan" hint="Tulis satu aturan per baris, misalnya: Tidak membawa hewan peliharaan." %}
+                    </section>
+
+                    <section class="ow-section">
+                        <h2>Biaya sewa dan ketentuan</h2>
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.price label="Harga sewa per bulan (Rp)" %}
+                            {% include 'owner/owner_field.html' with field=form.deposit label="Uang jaminan / deposit (Rp)" %}
+                        </div>
+                        <div class="ow-checks">
+                            <label class="ow-check" for="{{ form.no_deposit_required.id_for_label }}">
+                                {{ form.no_deposit_required }} Bebas uang jaminan
+                            </label>
+                            <label class="ow-check" for="{{ form.waiting_list.id_for_label }}">
+                                {{ form.waiting_list }} Kamar penuh / waiting list
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="ow-section">
+                        <h2>Fasilitas</h2>
+
+                        <h3>Fasilitas kamar</h3>
+                        <div class="ow-facs">
+                            {% for fac in facilities_pribadi %}
+                            <label class="ow-fac">
+                                <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
+                                <span><i class="{{ fac.icon }}"></i>{{ fac.name }}</span>
+                            </label>
+                            {% endfor %}
                         </div>
 
-                        <div class="row g-2">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Tipe Hunian *</label>
-                                {{ form.gender_type }}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Dimensi Kamar *</label>
-                                {{ form.room_size }}
-                            </div>
+                        <h3>Fasilitas bersama</h3>
+                        <div class="ow-facs">
+                            {% for fac in facilities_umum %}
+                            <label class="ow-fac">
+                                <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
+                                <span><i class="{{ fac.icon }}"></i>{{ fac.name }}</span>
+                            </label>
+                            {% endfor %}
                         </div>
-
-                        <div class="row g-2">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Kamar Kosong *</label>
-                                {{ form.room_available }}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Total Seluruh Kamar *</label>
-                                {{ form.room_total }}
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Deskripsi Hunian</label>
-                            {{ form.description }}
-                            <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Jelaskan lingkungan, kebersihan, dan kemudahan akses transportasi.</small>
-                        </div>
-
-                        <div class="mb-0">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Peraturan / Tata Tertib</label>
-                            {{ form.rules }}
-                            <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Tuliskan 1 aturan per baris (contoh: Tidak membawa hewan peliharaan, Jam malam tamu 23:00).</small>
-                        </div>
-                    </div>
-
-                    <!-- 2. Harga & Jaminan -->
-                    <div class="bg-white border rounded-8 p-3 p-md-4 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <h2 class="h6 font-weight-700 text-dark mb-3 border-bottom pb-2">
-                            Biaya Sewa & Ketentuan
-                        </h2>
-
-                        <div class="row g-2">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Harga Sewa Bulanan (Rp) *</label>
-                                {{ form.price }}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Uang Jaminan / Deposit (Rp)</label>
-                                {{ form.deposit }}
-                            </div>
-                        </div>
-
-                        <div class="d-flex align-items-center gap-3 mt-1">
-                            <div class="custom-control custom-checkbox">
-                                {{ form.no_deposit_required }}
-                                <label class="custom-control-label small font-weight-500 text-dark" for="{{ form.no_deposit_required.id_for_label }}">
-                                    Bebas Uang Jaminan (Tanpa Deposit)
-                                </label>
-                            </div>
-                            <div class="custom-control custom-checkbox">
-                                {{ form.waiting_list }}
-                                <label class="custom-control-label small font-weight-500 text-dark" for="{{ form.waiting_list.id_for_label }}">
-                                    Kamar Penuh / Waiting List
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 3. Fasilitas Kost (Pribadi vs Umum) -->
-                    <div class="bg-white border rounded-8 p-3 p-md-4 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <h2 class="h6 font-weight-700 text-dark mb-3 border-bottom pb-2">
-                            Fasilitas Tersedia
-                        </h2>
-
-                        <!-- Fasilitas Kamar (Pribadi) -->
-                        <div class="mb-3">
-                            <div class="font-weight-600 text-dark small text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.03em;">
-                                Fasilitas Kamar (Pribadi)
-                            </div>
-                            <div class="row g-2">
-                                {% for fac in facilities_pribadi %}
-                                <div class="col-sm-6 mb-1">
-                                    <label class="custom-fac-item border p-2 rounded-6 w-100 d-flex align-items-center gap-2 mb-0">
-                                        <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
-                                        <span class="small font-weight-500 text-dark"><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
-                                    </label>
-                                </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-
-                        <!-- Fasilitas Bersama (Umum) -->
-                        <div>
-                            <div class="font-weight-600 text-dark small text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.03em;">
-                                Fasilitas Bersama (Umum)
-                            </div>
-                            <div class="row g-2">
-                                {% for fac in facilities_umum %}
-                                <div class="col-sm-6 mb-1">
-                                    <label class="custom-fac-item border p-2 rounded-6 w-100 d-flex align-items-center gap-2 mb-0">
-                                        <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
-                                        <span class="small font-weight-500 text-dark"><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
-                                    </label>
-                                </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
+                    </section>
 
                 </div>
 
-                <!-- RIGHT COLUMN: LOKASI & PETA INTERAKTIF, FOTO UPLOAD -->
-                <div class="col-lg-5">
-                    
-                    <!-- 4. Lokasi & Peta Pin Picker -->
-                    <div class="bg-white border rounded-8 p-3 p-md-4 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <h2 class="h6 font-weight-700 text-dark mb-1">
-                            Titik Lokasi Peta
-                        </h2>
-                        <p class="text-muted small mb-2" style="font-size: 0.78rem;">Geser pin atau klik langsung pada peta untuk menentukan koordinat.</p>
+                <!-- KANAN: lokasi, foto, aksi -->
+                <div class="ow-stack">
 
-                        <!-- Leaflet Interactive Pin Picker -->
-                        <div id="mapPicker" style="height: 280px; width: 100%; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 0.75rem; z-index: 1;"></div>
-                        
-                        <div class="row g-2 mb-2">
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Latitude</label>
-                                {{ form.latitude }}
-                            </div>
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Longitude</label>
-                                {{ form.longitude }}
-                            </div>
+                    <section class="ow-section">
+                        <h2>Titik lokasi</h2>
+                        <p class="ow-section-note">Geser pin atau klik peta untuk menentukan koordinat.</p>
+                        <div id="mapPicker" role="application" aria-label="Peta pemilih lokasi kost"></div>
+
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.latitude label="Latitude" %}
+                            {% include 'owner/owner_field.html' with field=form.longitude label="Longitude" %}
                         </div>
-
-                        <div class="mb-2">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Alamat Lengkap *</label>
-                            {{ form.address_details }}
+                        {% include 'owner/owner_field.html' with field=form.address_details label="Alamat lengkap" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.district label="Kecamatan" %}
+                            {% include 'owner/owner_field.html' with field=form.city label="Kota" %}
                         </div>
-
-                        <div class="row g-2 mb-2">
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Kecamatan</label>
-                                {{ form.district }}
-                            </div>
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Kota</label>
-                                {{ form.city }}
-                            </div>
+                        {% include 'owner/owner_field.html' with field=form.location label="Label area ringkas" %}
+                        {% include 'owner/owner_field.html' with field=form.location_notes label="Petunjuk landmark" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.distance_to_campus_1 label="Jarak ke Kampus 1 (m)" %}
+                            {% include 'owner/owner_field.html' with field=form.distance_to_campus_2 label="Jarak ke Kampus 2 (m)" %}
                         </div>
+                    </section>
 
-                        <div class="mb-2">
-                            <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Label Area Ringkas</label>
-                            {{ form.location }}
+                    <section class="ow-section">
+                        <h2>Foto properti</h2>
+                        {% include 'owner/owner_field.html' with field=form.main_image label="Foto utama" %}
+                        {% if is_edit and kost.main_image %}
+                        <img class="ow-preview" src="{{ kost.get_display_image }}" alt="Foto utama saat ini">
+                        {% endif %}
+                        <div class="ow-field">
+                            <label for="extraPhotos" class="ow-label">Foto tambahan (opsional)</label>
+                            <input type="file" id="extraPhotos" name="extra_photos" multiple accept="image/*">
                         </div>
+                    </section>
 
-                        <div class="mb-2">
-                            <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Petunjuk Landmark</label>
-                            {{ form.location_notes }}
-                        </div>
-
-                        <!-- Jarak ke Kampus UKRIDA -->
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Jarak Kampus 1 (m) *</label>
-                                {{ form.distance_to_campus_1 }}
-                            </div>
-                            <div class="col-6">
-                                <label class="small text-muted font-weight-500" style="font-size: 0.72rem;">Jarak Kampus 2 (m) *</label>
-                                {{ form.distance_to_campus_2 }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 5. Foto Kost -->
-                    <div class="bg-white border rounded-8 p-3 p-md-4 mb-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <h2 class="h6 font-weight-700 text-dark mb-2 border-bottom pb-2">
-                            Unggah Foto Properti
-                        </h2>
-
-                        <div class="mb-2">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Foto Utama</label>
-                            {{ form.main_image }}
-                            {% if is_edit and kost.main_image %}
-                                <div class="mt-2">
-                                    <small class="text-muted d-block mb-1" style="font-size: 0.72rem;">Foto aktif:</small>
-                                    <img src="{{ kost.get_display_image }}" alt="Preview" style="width: 100%; height: 140px; object-fit: cover; border-radius: 6px;">
-                                </div>
-                            {% endif %}
-                        </div>
-
-                        <div class="mb-0">
-                            <label class="form-label font-weight-600 text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.03em;">Foto Tambahan (Opsional)</label>
-                            <input type="file" name="extra_photos" multiple class="form-control-file" accept="image/*">
-                        </div>
-                    </div>
-
-                    <!-- Submission Action Buttons -->
-                    <div class="bg-white border rounded-8 p-3" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-                        <button type="submit" name="submit_action" value="publish" class="btn btn-primary btn-block font-weight-600 py-2 mb-2" style="border-radius: 6px; font-size: 0.875rem;">
-                            <i class="fas fa-paper-plane mr-1"></i> Kirim Pengajuan Listing
+                    <section class="ow-section ow-actions">
+                        <button type="submit" name="submit_action" value="publish" class="ow-btn ow-btn-primary ow-btn-block">
+                            <i class="fas fa-paper-plane"></i> Kirim pengajuan listing
                         </button>
-                        <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary btn-block font-weight-600 py-2" style="border-radius: 6px; font-size: 0.8125rem;">
-                            <i class="fas fa-save mr-1"></i> Simpan sebagai Draft
+                        <button type="submit" name="submit_action" value="draft" class="ow-btn ow-btn-ghost ow-btn-block">
+                            <i class="fas fa-save"></i> Simpan sebagai draft
                         </button>
-                    </div>
+                    </section>
 
                 </div>
 
@@ -269,51 +153,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const latInput = document.getElementById('inputLat');
-    const lngInput = document.getElementById('inputLng');
-
-    let initialLat = parseFloat(latInput.value) || -6.1702;
-    let initialLng = parseFloat(lngInput.value) || 106.7825;
-
-    if (typeof L !== 'undefined') {
-        const map = L.map('mapPicker').setView([initialLat, initialLng], 15);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(map);
-
-        const marker = L.marker([initialLat, initialLng], {
-            draggable: true
-        }).addTo(map);
-
-        marker.bindPopup("<strong>Lokasi Kost</strong><br>Geser pin untuk menentukan titik.").openPopup();
-
-        marker.on('dragend', function(e) {
-            const pos = marker.getLatLng();
-            latInput.value = pos.lat.toFixed(6);
-            lngInput.value = pos.lng.toFixed(6);
-        });
-
-        map.on('click', function(e) {
-            marker.setLatLng(e.latlng);
-            latInput.value = e.latlng.lat.toFixed(6);
-            lngInput.value = e.latlng.lng.toFixed(6);
-        });
-
-        function updateFromInput() {
-            const l = parseFloat(latInput.value);
-            const g = parseFloat(lngInput.value);
-            if (!isNaN(l) && !isNaN(g)) {
-                marker.setLatLng([l, g]);
-                map.panTo([l, g]);
-            }
-        }
-        latInput.addEventListener('change', updateFromInput);
-        lngInput.addEventListener('change', updateFromInput);
-    }
-});
-</script>
+<script src="{% static 'js/owner.js' %}" defer></script>
 {% endblock %}

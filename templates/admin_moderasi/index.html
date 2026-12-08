@@ -4,111 +4,316 @@
 {% block title %}Pusat Moderasi & Verifikasi Listing{% endblock %}
 {% block nav_admin_moderasi %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Moderasi & Verifikasi Listing (admin)
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "mo-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.mo-page {
+    --mo-ink: #17212b;
+    --mo-muted: #5f6b77;
+    --mo-line: #e1e7ef;
+    --mo-line-strong: #c8d2df;
+    --mo-canvas: #f5f8fc;
+    --mo-surface: #ffffff;
+    --mo-primary: var(--primary-500, #2563eb);
+    --mo-primary-deep: var(--primary-700, #1e3a8a);
+    --mo-primary-soft: var(--primary-50, #eff6ff);
+    --mo-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--mo-ink);
+    background: var(--mo-canvas);
+    min-height: calc(100vh - 64px);
+    padding-bottom: 4rem;
+    line-height: 1.5;
+    overflow-x: clip;
+}
+
+.mo-page *:focus-visible { outline: 2px solid var(--mo-primary); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.mo-hero { background: var(--mo-primary-deep); color: #ffffff; padding: 2rem 0; }
+
+.mo-hero-inner { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem 2rem; }
+
+.mo-hero h1 {
+    font-family: var(--mo-display);
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.4rem 0;
+}
+
+.mo-hero p { margin: 0; color: rgba(255, 255, 255, 0.8); max-width: 62ch; font-size: 0.95rem; }
+
+.mo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mo-btn-primary { background: var(--mo-primary); color: #ffffff; }
+.mo-btn-primary:hover { background: var(--mo-primary-deep); color: #ffffff; text-decoration: none; }
+.mo-btn-outline-light { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+.mo-btn-outline-light:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; text-decoration: none; }
+.mo-btn-ghost { background: var(--mo-surface); color: var(--mo-ink); border-color: var(--mo-line-strong); }
+.mo-btn-ghost:hover { background: var(--mo-canvas); color: var(--mo-ink); text-decoration: none; }
+
+/* ---------- Tab status & pencarian ---------- */
+.mo-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.5rem;
+    border-bottom: 1px solid var(--mo-line-strong);
+}
+
+.mo-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+
+.mo-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0 0.75rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--mo-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.mo-tab:hover { color: var(--mo-ink); text-decoration: none; }
+.mo-tab.active { color: var(--mo-primary-deep); border-bottom-color: var(--mo-primary); }
+
+.mo-tab-count {
+    min-width: 1.5rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 9999px;
+    background: #e3e9f1;
+    color: #3b4753;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.mo-tab.active .mo-tab-count { background: var(--mo-primary-soft); color: var(--mo-primary-deep); }
+.mo-tab-count.is-attn { background: var(--mo-primary); color: #ffffff; }
+
+.mo-search { position: relative; padding-bottom: 0.6rem; }
+.mo-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-70%); color: #8b969f; font-size: 0.85rem; pointer-events: none; }
+
+.mo-search input {
+    width: 240px;
+    max-width: 100%;
+    height: 40px;
+    padding: 0 12px 0 34px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--mo-ink);
+    background: var(--mo-surface);
+    border: 1px solid var(--mo-line-strong);
+    border-radius: 10px;
+}
+
+.mo-search input:focus { outline: 0; border-color: var(--mo-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mo-primary) 20%, transparent); }
+
+/* ---------- Tabel ---------- */
+.mo-card { margin-top: 1.25rem; background: var(--mo-surface); border: 1px solid var(--mo-line); border-radius: 16px; overflow: hidden; }
+.mo-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.mo-table { width: 100%; min-width: 860px; border-collapse: collapse; margin: 0; font-size: 0.9rem; }
+
+.mo-table th {
+    padding: 0.8rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--mo-muted);
+    text-align: left;
+    white-space: nowrap;
+    background: var(--mo-canvas);
+    border-bottom: 1px solid var(--mo-line-strong);
+}
+
+.mo-table td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--mo-line); vertical-align: middle; }
+.mo-table tbody tr:last-child td { border-bottom: 0; }
+.mo-table tbody tr:hover { background: #fafcff; }
+.mo-table .mo-right { text-align: right; }
+
+.mo-thumb { display: block; width: 72px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--mo-line); background: #dfe6ef; }
+
+.mo-name { display: block; font-weight: 700; color: var(--mo-ink); }
+.mo-sub { display: block; font-size: 0.82rem; color: var(--mo-muted); }
+.mo-owner-name { font-weight: 600; color: var(--mo-ink); }
+.mo-system { color: var(--mo-muted); font-style: italic; }
+.mo-trunc { display: block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; color: var(--mo-muted); }
+.mo-price { font-family: var(--mo-display); font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.mo-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 9999px;
+    background: #e8edf4;
+    color: #3b4753;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mo-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mo-status[data-status="menunggu"] { background: #fff6e0; color: #8a5a00; }
+.mo-status[data-status="revisi"] { background: var(--mo-primary-soft); color: var(--mo-primary-deep); }
+.mo-status[data-status="disetujui"] { background: #e7f5ee; color: #19794f; }
+.mo-status[data-status="ditolak"] { background: #fdf1ef; color: #b42318; }
+
+.mo-empty { padding: 3rem 1rem !important; text-align: center; color: var(--mo-muted); }
+.mo-empty p { margin: 0 0 0.75rem 0; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 767px) {
+    .mo-hero { padding: 1.5rem 0; }
+    .mo-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.25rem; width: 100%; scrollbar-width: none; }
+    .mo-tabs::-webkit-scrollbar { display: none; }
+    .mo-tab { flex-shrink: 0; white-space: nowrap; }
+    .mo-search { width: 100%; padding: 0.75rem 0; }
+    .mo-search input { width: 100%; }
+    .mo-search i { transform: translateY(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mo-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 64px);">
-    <div class="container">
-        
-        <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
-            <div>
-                <h1 class="h4 font-weight-700 text-dark mb-0">Moderasi & Verifikasi Listing</h1>
-                <small class="text-muted">Periksa akurasi spesifikasi, fasilitas, foto, dan titik koordinat peta yang diajukan pemilik kost.</small>
-            </div>
-            <div>
-                <a href="/admin/" target="_blank" class="btn btn-outline-secondary btn-sm font-weight-600" style="border-radius: 6px;">
-                    <i class="fas fa-tools mr-1"></i> Django Admin
+<div class="mo-page">
+
+    <header class="mo-hero">
+        <div class="container">
+            <div class="mo-hero-inner">
+                <div>
+                    <h1>Moderasi &amp; verifikasi listing</h1>
+                    <p>Periksa akurasi spesifikasi, fasilitas, foto, dan titik koordinat peta yang diajukan pemilik kost.</p>
+                </div>
+                <a href="/admin/" target="_blank" rel="noopener" class="mo-btn mo-btn-outline-light">
+                    <i class="fas fa-tools"></i> Django Admin
                 </a>
             </div>
         </div>
+    </header>
 
-        <!-- Filter Status Pills & Search -->
-        <div class="bg-white border rounded-8 p-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-            <div class="d-flex flex-wrap gap-1">
-                <a href="?status=menunggu" class="btn btn-xs {% if status_filter == 'menunggu' %}btn-warning text-dark font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
-                    Menunggu ({{ counts.menunggu }})
-                </a>
-                <a href="?status=revisi" class="btn btn-xs {% if status_filter == 'revisi' %}btn-info font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
-                    Perlu Revisi ({{ counts.revisi }})
-                </a>
-                <a href="?status=disetujui" class="btn btn-xs {% if status_filter == 'disetujui' %}btn-success font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
-                    Disetujui ({{ counts.disetujui }})
-                </a>
-                <a href="?status=ditolak" class="btn btn-xs {% if status_filter == 'ditolak' %}btn-danger font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
-                    Ditolak ({{ counts.ditolak }})
-                </a>
-                <a href="?status=all" class="btn btn-xs {% if status_filter == 'all' %}btn-primary font-weight-600{% else %}btn-outline-secondary{% endif %}" style="border-radius: 4px; font-size: 0.75rem; padding: 4px 8px;">
-                    Semua ({{ counts.all }})
-                </a>
-            </div>
+    <div class="container">
 
-            <!-- Search -->
-            <form method="GET" action="{% url 'admin_moderasi_list' %}" class="d-flex align-items-center gap-1">
+        <!-- Tab status & pencarian -->
+        <div class="mo-bar">
+            <nav class="mo-tabs" aria-label="Filter status listing">
+                <a href="?status=menunggu" class="mo-tab{% if status_filter == 'menunggu' %} active{% endif %}">
+                    Menunggu <span class="mo-tab-count{% if counts.menunggu %} is-attn{% endif %}">{{ counts.menunggu }}</span>
+                </a>
+                <a href="?status=revisi" class="mo-tab{% if status_filter == 'revisi' %} active{% endif %}">
+                    Perlu revisi <span class="mo-tab-count">{{ counts.revisi }}</span>
+                </a>
+                <a href="?status=disetujui" class="mo-tab{% if status_filter == 'disetujui' %} active{% endif %}">
+                    Disetujui <span class="mo-tab-count">{{ counts.disetujui }}</span>
+                </a>
+                <a href="?status=ditolak" class="mo-tab{% if status_filter == 'ditolak' %} active{% endif %}">
+                    Ditolak <span class="mo-tab-count">{{ counts.ditolak }}</span>
+                </a>
+                <a href="?status=all" class="mo-tab{% if status_filter == 'all' %} active{% endif %}">
+                    Semua <span class="mo-tab-count">{{ counts.all }}</span>
+                </a>
+            </nav>
+
+            <form method="GET" action="{% url 'admin_moderasi_list' %}" class="mo-search" role="search">
                 <input type="hidden" name="status" value="{{ status_filter }}">
-                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Cari nama kost..." style="border-radius: 4px; font-size: 0.8125rem; width: 180px;">
-                <button type="submit" class="btn btn-sm btn-outline-primary py-1 px-2" style="border-radius: 4px;">
-                    <i class="fas fa-search"></i>
-                </button>
+                <i class="fas fa-search"></i>
+                <input type="search" name="q" value="{{ search_q }}" placeholder="Cari nama kost" aria-label="Cari nama kost">
             </form>
         </div>
 
-        <!-- Moderation Table -->
-        <div class="bg-white border rounded-8 overflow-hidden mb-4" style="box-shadow: 0 1px 3px rgba(15,23,42,0.04);">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle" style="font-size: 0.875rem;">
-                    <thead class="bg-light text-muted small text-uppercase">
+        <!-- Tabel moderasi -->
+        <div class="mo-card">
+            <div class="mo-scroll table-responsive">
+                <table class="mo-table">
+                    <thead>
                         <tr>
-                            <th style="width: 70px;">Foto</th>
-                            <th>Nama Kost</th>
+                            <th style="width: 96px;">Foto</th>
+                            <th>Nama kost</th>
                             <th>Pemilik</th>
-                            <th>Wilayah & Alamat</th>
-                            <th>Harga Sewa</th>
+                            <th>Wilayah &amp; alamat</th>
+                            <th>Harga sewa</th>
                             <th>Status</th>
-                            <th class="text-right">Tindakan</th>
+                            <th class="mo-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for k in kosts %}
                         <tr>
                             <td>
-                                <img src="{{ k.get_display_image }}" alt="{{ k.name }}" style="width: 65px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0;">
+                                <img class="mo-thumb" src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy">
                             </td>
                             <td>
-                                <strong class="text-dark d-block" style="font-size: 0.9rem;">{{ k.name }}</strong>
-                                <span class="badge" style="font-size: 0.7rem; font-weight: 500; {% if k.gender_type == 'Putri' %}background: #fff1f2; color: #be123c;{% elif k.gender_type == 'Putra' %}background: #eff6ff; color: #1e40af;{% else %}background: #ecfdf5; color: #065f46;{% endif %}">
-                                    {{ k.get_gender_type_display }}
-                                </span>
+                                <strong class="mo-name">{{ k.name }}</strong>
+                                <span class="mo-sub">{{ k.get_gender_type_display }}</span>
                             </td>
                             <td>
                                 {% if k.owner %}
-                                    <div class="text-dark font-weight-600">{{ k.owner.get_full_name|default:k.owner.username }}</div>
-                                    <small class="text-muted"><i class="fas fa-phone mr-1"></i> {{ k.owner.profile.phone_number|default:"-" }}</small>
+                                    <span class="mo-owner-name">{{ k.owner.get_full_name|default:k.owner.nim }}</span>
+                                    <span class="mo-sub"><i class="fas fa-phone"></i> {{ k.owner.phone_number|default:"-" }}</span>
                                 {% else %}
-                                    <span class="text-muted font-italic">Sistem U-Kost</span>
+                                    <span class="mo-system">Sistem U-Kost</span>
                                 {% endif %}
                             </td>
                             <td>
-                                <div class="text-dark font-weight-500">{{ k.district }}, {{ k.city }}</div>
-                                <small class="text-muted d-block text-truncate" style="max-width: 180px;">{{ k.address_details }}</small>
+                                <span class="mo-owner-name">{{ k.location }}, {{ k.city }}</span>
+                                <span class="mo-trunc" title="{{ k.address_details }}">{{ k.address_details }}</span>
                             </td>
                             <td>
-                                <strong class="text-dark">{{ k.formatted_price }}</strong>
-                                <small class="text-muted d-block">/ bulan</small>
+                                <span class="mo-price">{{ k.formatted_price }}</span>
+                                <span class="mo-sub">per bulan</span>
                             </td>
                             <td>
-                                <span class="badge {{ k.status_badge_class }}" style="font-size: 0.72rem; font-weight: 500; padding: 2px 7px; border-radius: 4px;">
-                                    {{ k.get_status_display }}
-                                </span>
+                                <span class="mo-status" data-status="{{ k.status }}">{{ k.get_status_display }}</span>
                             </td>
-                            <td class="text-right">
-                                <a href="{% url 'admin_moderasi_review' k.id %}" class="btn btn-sm btn-primary font-weight-600 px-3" style="border-radius: 4px; font-size: 0.8125rem;">
-                                    Periksa Listing <i class="fas fa-arrow-right ml-1"></i>
-                                </a>
+                            <td class="mo-right">
+                                <a href="{% url 'admin_moderasi_review' k.id %}" class="mo-btn mo-btn-primary">Periksa listing</a>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
-                                <p class="small mb-0">Tidak ada pengajuan listing kost pada filter ini.</p>
+                            <td colspan="7" class="mo-empty">
+                                <p>Tidak ada pengajuan listing kost pada filter ini.</p>
+                                {% if status_filter != 'all' or search_q %}
+                                <a href="?status=all" class="mo-btn mo-btn-ghost">Tampilkan semua listing</a>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

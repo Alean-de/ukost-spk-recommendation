@@ -38,6 +38,11 @@ urlpatterns = [
 
     # Actions & AJAX APIs
     path('api/favorite/<str:kost_id>/', views.toggle_favorite_api, name='toggle_favorite'),
+    # Daftar bandingkan (disimpan di request.session). 'clear/' tidak bentrok dengan '<kost_id>/add/'.
+    path('api/bandingkan/', views.compare_state_api, name='bandingkan_state'),
+    path('api/bandingkan/clear/', views.compare_clear_api, name='clear_bandingkan'),
+    path('api/bandingkan/<str:kost_id>/add/', views.compare_add_api, name='add_bandingkan'),
+    path('api/bandingkan/<str:kost_id>/remove/', views.compare_remove_api, name='remove_bandingkan'),
     path('api/kost/', api_views.KostListAPI.as_view(), name='api_kost_list'),
     path('api/kost/<str:kost_id>/', api_views.KostDetailAPI.as_view(), name='api_kost_detail'),
     path('api/rekomendasi/', api_views.RecommendationAPI.as_view(), name='api_rekomendasi'),

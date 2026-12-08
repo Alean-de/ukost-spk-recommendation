@@ -1,222 +1,477 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load l10n %}
 
 {% block title %}Review Pengajuan Kost: {{ kost.name }}{% endblock %}
 {% block nav_admin_moderasi %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Review Pengajuan Kost (admin)
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "rv-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.rv-page {
+    --rv-ink: #17212b;
+    --rv-muted: #5f6b77;
+    --rv-line: #e1e7ef;
+    --rv-line-strong: #c8d2df;
+    --rv-canvas: #f5f8fc;
+    --rv-surface: #ffffff;
+    --rv-primary: var(--primary-500, #2563eb);
+    --rv-primary-deep: var(--primary-700, #1e3a8a);
+    --rv-primary-soft: var(--primary-50, #eff6ff);
+    --rv-danger: #b42318;
+    --rv-danger-soft: #fdf1ef;
+    --rv-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--rv-ink);
+    background: var(--rv-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 4rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.rv-page *:focus-visible { outline: 2px solid var(--rv-primary); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.rv-hero { background: var(--rv-primary-deep); color: #ffffff; padding: 1.75rem 0 2rem; }
+
+.rv-back { display: inline-flex; align-items: center; gap: 0.45rem; margin-bottom: 0.9rem; font-size: 0.88rem; font-weight: 600; color: rgba(255, 255, 255, 0.8); text-decoration: none; }
+.rv-back:hover { color: #ffffff; text-decoration: none; }
+
+.rv-hero-inner { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem 2rem; }
+
+.rv-eyebrow { display: block; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); margin-bottom: 0.25rem; }
+
+.rv-hero h1 {
+    font-family: var(--rv-display);
+    font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0;
+}
+
+.rv-status-line { font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); display: flex; align-items: center; gap: 0.6rem; }
+
+.rv-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.8rem;
+    border-radius: 9999px;
+    background: #e8edf4;
+    color: #3b4753;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rv-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.rv-status[data-status="menunggu"] { background: #fff6e0; color: #8a5a00; }
+.rv-status[data-status="revisi"] { background: var(--rv-primary-soft); color: var(--rv-primary-deep); }
+.rv-status[data-status="disetujui"] { background: #e7f5ee; color: #19794f; }
+.rv-status[data-status="ditolak"] { background: var(--rv-danger-soft); color: var(--rv-danger); }
+
+/* ---------- Tata letak ---------- */
+.rv-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 2rem;
+    margin-top: 1.75rem;
+    align-items: start;
+}
+
+.rv-aside { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* ---------- Konten utama ---------- */
+.rv-photo { margin: 0 0 1.25rem 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--rv-line); background: #dfe6ef; aspect-ratio: 16 / 8; }
+.rv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.rv-panel { background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: 16px; }
+
+.rv-section { padding: 1.5rem 1.75rem 1.6rem; }
+.rv-section + .rv-section { border-top: 1px solid var(--rv-line); }
+
+.rv-section h2 {
+    font-family: var(--rv-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 1rem 0;
+    color: var(--rv-ink);
+}
+
+.rv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+.rv-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.rv-item { padding: 0.85rem 0; border-top: 1px solid var(--rv-line); min-width: 0; }
+.rv-item-full { grid-column: 1 / -1; }
+
+.rv-k { display: block; font-size: 0.82rem; font-weight: 500; color: var(--rv-muted); margin-bottom: 0.15rem; }
+.rv-v { display: block; font-size: 1rem; font-weight: 600; color: var(--rv-ink); overflow-wrap: anywhere; }
+.rv-v-lg { font-family: var(--rv-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rv-v-text { font-weight: 400; font-size: 0.95rem; color: #3b4753; max-width: 70ch; }
+.rv-v-pre { white-space: pre-line; }
+.rv-v-accent { color: var(--rv-primary-deep); }
+
+.rv-fac-group + .rv-fac-group { margin-top: 1.25rem; }
+.rv-fac-group h3 { font-size: 0.85rem; font-weight: 600; color: var(--rv-muted); margin: 0 0 0.6rem 0; }
+.rv-facs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+.rv-fac {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 8px;
+    background: var(--rv-canvas);
+    border: 1px solid var(--rv-line);
+    color: #3b4753;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.rv-fac i { color: var(--rv-primary); font-size: 0.8rem; }
+.rv-none { font-size: 0.9rem; color: var(--rv-muted); }
+
+.rv-coords { margin: 0 0 0.9rem 0; font-size: 0.92rem; color: var(--rv-muted); font-variant-numeric: tabular-nums; }
+.rv-coords strong { color: var(--rv-ink); }
+.rv-map { height: 300px; width: 100%; border-radius: 12px; border: 1px solid var(--rv-line); overflow: hidden; }
+
+/* ---------- Sidebar ---------- */
+.rv-box { background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: 16px; padding: 1.35rem 1.4rem 1.5rem; }
+.rv-box h2 { font-family: var(--rv-display); font-size: 1.05rem; font-weight: 700; margin: 0 0 1rem 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--rv-line); }
+
+.rv-owner { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.1rem; }
+
+.rv-avatar {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--rv-primary-soft);
+    color: var(--rv-primary-deep);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--rv-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.rv-owner-name { display: block; font-weight: 700; color: var(--rv-ink); overflow-wrap: anywhere; }
+.rv-owner-sub { display: block; font-size: 0.82rem; color: var(--rv-muted); font-variant-numeric: tabular-nums; }
+
+.rv-contact { padding: 0.7rem 0; border-top: 1px solid var(--rv-line); font-size: 0.92rem; }
+.rv-contact a { font-weight: 600; color: var(--rv-primary); text-decoration: none; }
+.rv-contact a:hover { color: var(--rv-primary-deep); text-decoration: underline; }
+.rv-contact span.rv-val { color: var(--rv-ink); overflow-wrap: anywhere; }
+
+.rv-system { margin: 0; padding: 0.9rem 1rem; border-radius: 10px; background: var(--rv-canvas); color: var(--rv-muted); font-size: 0.9rem; }
+
+.rv-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--rv-ink); margin-bottom: 0.4rem; }
+
+.rv-textarea {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    padding: 0.7rem 0.85rem;
+    font: inherit;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--rv-ink);
+    background: var(--rv-surface);
+    border: 1px solid var(--rv-line-strong);
+    border-radius: 10px;
+    resize: vertical;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rv-textarea::placeholder { color: #98a3ae; }
+.rv-textarea:focus { outline: 0; border-color: var(--rv-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rv-primary) 20%, transparent); }
+.rv-textarea.is-invalid { border-color: var(--rv-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rv-danger) 15%, transparent); }
+
+.rv-hint { display: block; margin: 0.4rem 0 1.15rem 0; font-size: 0.8rem; color: var(--rv-muted); }
+.rv-hint.is-invalid { color: var(--rv-danger); font-weight: 600; }
+
+.rv-actions { display: flex; flex-direction: column; gap: 0.55rem; }
+
+.rv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.72rem 1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.93rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rv-btn-primary { background: var(--rv-primary); color: #ffffff; }
+.rv-btn-primary:hover { background: var(--rv-primary-deep); }
+.rv-btn-ghost { background: var(--rv-surface); color: var(--rv-ink); border-color: var(--rv-line-strong); }
+.rv-btn-ghost:hover { background: var(--rv-canvas); }
+.rv-btn-danger { background: var(--rv-surface); color: var(--rv-danger); border-color: #efc4be; }
+.rv-btn-danger:hover { background: var(--rv-danger-soft); }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 991px) {
+    .rv-layout { grid-template-columns: 1fr; gap: 1.25rem; }
+    .rv-aside { position: static; }
+}
+
+@media (max-width: 767px) {
+    .rv-hero { padding: 1.25rem 0 1.5rem; }
+    .rv-photo { aspect-ratio: 16 / 10; }
+    .rv-section { padding: 1.25rem 1.1rem 1.35rem; }
+    .rv-grid, .rv-grid-3 { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rv-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="py-4" style="background: #f8fafc; min-height: calc(100vh - 72px);">
-    <div class="container">
-        
-        <!-- Header Breadcrumb -->
-        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-            <div>
-                <a href="{% url 'admin_moderasi_list' %}" class="small text-muted font-weight-600 mb-1 d-inline-block">
-                    <i class="fas fa-arrow-left mr-1"></i> Kembali ke Antrean Moderasi
-                </a>
-                <h1 class="h3 font-weight-800 text-dark mb-0">Verifikasi Pengajuan: {{ kost.name }}</h1>
-            </div>
-            <span class="badge {{ kost.status_badge_class }} px-3 py-2 font-weight-bold" style="font-size: 0.85rem;">
-                Status Saat Ini: {{ kost.get_status_display }}
-            </span>
-        </div>
+<div class="rv-page">
 
-        <div class="row">
-            
-            <!-- LEFT COLUMN: PROPERTY SPECIFICATIONS, PHOTOS, & MAP -->
-            <div class="col-lg-8 mb-4">
-                
-                <!-- Photo Showcase -->
-                <div class="card border rounded-16 overflow-hidden shadow-sm mb-4">
-                    <img src="{{ kost.get_display_image }}" alt="{{ kost.name }}" style="width: 100%; height: 380px; object-fit: cover;">
+    <header class="rv-hero">
+        <div class="container">
+            <a href="{% url 'admin_moderasi_list' %}" class="rv-back">
+                <i class="fas fa-arrow-left"></i> Kembali ke antrean moderasi
+            </a>
+            <div class="rv-hero-inner">
+                <div>
+                    <span class="rv-eyebrow">Verifikasi pengajuan</span>
+                    <h1>{{ kost.name }}</h1>
                 </div>
+                <div class="rv-status-line">
+                    Status saat ini
+                    <span class="rv-status" data-status="{{ kost.status }}">{{ kost.get_status_display }}</span>
+                </div>
+            </div>
+        </div>
+    </header>
 
-                <!-- Info Properti -->
-                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
-                    <h2 class="h5 font-weight-800 text-dark mb-3 border-bottom pb-2">
-                        <i class="fas fa-info-circle text-primary mr-1"></i> Spesifikasi yang Diajukan
-                    </h2>
+    <div class="container">
+        <div class="rv-layout">
 
-                    <div class="row mb-3">
-                        <div class="col-md-6 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Nama Kost</small>
-                            <div class="font-weight-700 text-dark h6 mb-0">{{ kost.name }}</div>
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Tipe Hunian</small>
-                            <div><span class="badge badge-primary">{{ kost.get_gender_type_display }}</span></div>
-                        </div>
-                    </div>
+            <!-- KIRI: foto, spesifikasi, fasilitas, peta -->
+            <div>
+                <figure class="rv-photo">
+                    <img src="{{ kost.get_display_image }}" alt="{{ kost.name }}">
+                </figure>
 
-                    <div class="row mb-3">
-                        <div class="col-md-6 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Harga Sewa Bulanan</small>
-                            <div class="font-weight-800 text-dark h5 mb-0">{{ kost.formatted_price }}</div>
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Uang Jaminan / Deposit</small>
-                            <div class="font-weight-700 text-dark">
-                                {% if kost.deposit %}{{ kost.formatted_deposit }}{% else %}<span class="text-success">Bebas Deposit</span>{% endif %}
+                <div class="rv-panel">
+
+                    <section class="rv-section">
+                        <h2>Spesifikasi yang diajukan</h2>
+
+                        <div class="rv-grid">
+                            <div class="rv-item">
+                                <span class="rv-k">Nama kost</span>
+                                <span class="rv-v">{{ kost.name }}</span>
+                            </div>
+                            <div class="rv-item">
+                                <span class="rv-k">Tipe hunian</span>
+                                <span class="rv-v">{{ kost.get_gender_type_display }}</span>
+                            </div>
+                            <div class="rv-item">
+                                <span class="rv-k">Harga sewa bulanan</span>
+                                <span class="rv-v rv-v-lg">{{ kost.formatted_price }}</span>
+                            </div>
+                            <div class="rv-item">
+                                <span class="rv-k">Uang jaminan / deposit</span>
+                                <span class="rv-v">
+                                    {% if kost.deposit %}{{ kost.formatted_deposit }}{% else %}<span class="rv-v-accent">Bebas deposit</span>{% endif %}
+                                </span>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="row mb-3">
-                        <div class="col-md-4 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Ukuran Kamar</small>
-                            <div class="font-weight-700 text-dark">{{ kost.room_size }}</div>
+                        <div class="rv-grid rv-grid-3">
+                            <div class="rv-item">
+                                <span class="rv-k">Ukuran kamar</span>
+                                <span class="rv-v">{{ kost.room_size }}</span>
+                            </div>
+                            <div class="rv-item">
+                                <span class="rv-k">Kamar kosong</span>
+                                <span class="rv-v">{{ kost.room_available }} kamar</span>
+                            </div>
+                            <div class="rv-item">
+                                <span class="rv-k">Total kamar</span>
+                                <span class="rv-v">{{ kost.room_total }} kamar</span>
+                            </div>
                         </div>
-                        <div class="col-md-4 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Kamar Kosong</small>
-                            <div class="font-weight-700 text-success">{{ kost.room_available }} Kamar</div>
+
+                        <div class="rv-grid">
+                            <div class="rv-item rv-item-full">
+                                <span class="rv-k">Alamat lengkap</span>
+                                <span class="rv-v">{{ kost.address_details }}, {{ kost.district }}, {{ kost.city }}</span>
+                            </div>
+                            <div class="rv-item rv-item-full">
+                                <span class="rv-k">Deskripsi kost</span>
+                                <span class="rv-v rv-v-text">{{ kost.description|default:"-" }}</span>
+                            </div>
+                            <div class="rv-item rv-item-full">
+                                <span class="rv-k">Tata tertib / aturan</span>
+                                <span class="rv-v rv-v-text rv-v-pre">{{ kost.rules|default:"-" }}</span>
+                            </div>
                         </div>
-                        <div class="col-md-4 mb-2">
-                            <small class="text-muted text-uppercase font-weight-700">Total Kamar</small>
-                            <div class="font-weight-700 text-dark">{{ kost.room_total }} Kamar</div>
+                    </section>
+
+                    <section class="rv-section">
+                        <h2>Fasilitas yang didaftarkan</h2>
+
+                        <div class="rv-fac-group">
+                            <h3>Fasilitas kamar (pribadi)</h3>
+                            <div class="rv-facs">
+                                {% for fac in facilities_pribadi %}
+                                    <span class="rv-fac"><i class="{{ fac.icon }}"></i> {{ fac.name }}</span>
+                                {% empty %}
+                                    <span class="rv-none">Tidak ada fasilitas pribadi yang dipilih.</span>
+                                {% endfor %}
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="mb-3">
-                        <small class="text-muted text-uppercase font-weight-700">Alamat Lengkap</small>
-                        <div class="text-dark font-weight-600">{{ kost.address_details }} &bull; {{ kost.district }}, {{ kost.city }}</div>
-                    </div>
+                        <div class="rv-fac-group">
+                            <h3>Fasilitas bersama (umum)</h3>
+                            <div class="rv-facs">
+                                {% for fac in facilities_umum %}
+                                    <span class="rv-fac"><i class="{{ fac.icon }}"></i> {{ fac.name }}</span>
+                                {% empty %}
+                                    <span class="rv-none">Tidak ada fasilitas umum yang dipilih.</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
 
-                    <div class="mb-3">
-                        <small class="text-muted text-uppercase font-weight-700">Deskripsi Kost</small>
-                        <p class="text-muted mb-0 small" style="line-height: 1.6;">{{ kost.description|default:"-" }}</p>
-                    </div>
+                    <section class="rv-section">
+                        <h2>Titik koordinat peta</h2>
+                        <p class="rv-coords">Latitude <strong>{{ kost.latitude|unlocalize }}</strong>, longitude <strong>{{ kost.longitude|unlocalize }}</strong></p>
+                        <div id="adminReviewMap" class="rv-map"></div>
+                    </section>
 
-                    <div class="mb-0">
-                        <small class="text-muted text-uppercase font-weight-700">Tata Tertib / Aturan</small>
-                        <p class="text-muted mb-0 small" style="white-space: pre-line;">{{ kost.rules|default:"-" }}</p>
-                    </div>
                 </div>
-
-                <!-- Fasilitas Yang Dipilih -->
-                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
-                    <h2 class="h5 font-weight-800 text-dark mb-3 border-bottom pb-2">
-                        <i class="fas fa-concierge-bell text-primary mr-1"></i> Fasilitas yang Didaftarkan
-                    </h2>
-
-                    <!-- Pribadi -->
-                    <div class="mb-3">
-                        <strong class="text-primary small text-uppercase d-block mb-2">Fasilitas Kamar (Pribadi)</strong>
-                        <div class="d-flex flex-wrap gap-2">
-                            {% for fac in facilities_pribadi %}
-                                <span class="badge badge-light border px-2 py-1"><i class="{{ fac.icon }} mr-1"></i> {{ fac.name }}</span>
-                            {% empty %}
-                                <span class="text-muted small">Tidak ada fasilitas pribadi yang dipilih.</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <!-- Umum -->
-                    <div>
-                        <strong class="text-primary small text-uppercase d-block mb-2">Fasilitas Bersama (Umum)</strong>
-                        <div class="d-flex flex-wrap gap-2">
-                            {% for fac in facilities_umum %}
-                                <span class="badge badge-light border px-2 py-1"><i class="{{ fac.icon }} mr-1"></i> {{ fac.name }}</span>
-                            {% empty %}
-                                <span class="text-muted small">Tidak ada fasilitas umum yang dipilih.</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Peta Lokasi -->
-                <div class="card border rounded-16 p-4 shadow-sm bg-white">
-                    <h2 class="h5 font-weight-800 text-dark mb-2">
-                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> Titik Koordinat Peta
-                    </h2>
-                    <p class="text-muted small mb-3">Latitude: <strong>{{ kost.latitude }}</strong>, Longitude: <strong>{{ kost.longitude }}</strong></p>
-                    <div id="adminReviewMap" style="height: 300px; width: 100%; border-radius: 12px; border: 1px solid #e2e8f0;"></div>
-                </div>
-
             </div>
 
-            <!-- RIGHT COLUMN: OWNER IDENTITY & MODERATION ACTION BOX -->
-            <div class="col-lg-4">
-                
-                <!-- Owner Info Card -->
-                <div class="card border rounded-16 p-4 mb-4 shadow-sm bg-white">
-                    <h2 class="h6 font-weight-800 text-dark mb-3 border-bottom pb-2">
-                        <i class="fas fa-user-shield text-primary mr-1"></i> Identitas Pemilik Kost
-                    </h2>
-                    
+            <!-- KANAN: identitas pemilik & keputusan -->
+            <aside class="rv-aside">
+
+                <div class="rv-box">
+                    <h2>Identitas pemilik kost</h2>
+
                     {% if owner %}
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div style="width: 50px; height: 50px; border-radius: 50%; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.25rem;">
-                            {{ owner.first_name|first|default:owner.username|first|upper }}
-                        </div>
+                    <div class="rv-owner">
+                        <div class="rv-avatar" aria-hidden="true">{{ owner.get_full_name|default:owner.nim|first|upper }}</div>
                         <div>
-                            <strong class="text-dark d-block">{{ owner.get_full_name|default:owner.username }}</strong>
-                            <small class="text-muted">Username: @{{ owner.username }}</small>
+                            <span class="rv-owner-name">{{ owner.get_full_name|default:owner.nim }}</span>
+                            <span class="rv-owner-sub">NIM {{ owner.nim }}</span>
                         </div>
                     </div>
 
-                    <div class="small mb-2">
-                        <strong class="text-muted d-block">Nomor WhatsApp / HP:</strong>
-                        <a href="https://wa.me/62{{ owner.profile.phone_number|slice:'1:' }}" target="_blank" class="text-success font-weight-bold">
-                            <i class="fab fa-whatsapp mr-1"></i> {{ owner.profile.phone_number|default:"Belum diisi" }}
+                    <div class="rv-contact">
+                        <span class="rv-k">Nomor WhatsApp / HP</span>
+                        {% if owner.phone_number %}
+                        <a href="https://wa.me/62{{ owner.phone_number|slice:'1:' }}" target="_blank" rel="noopener">
+                            <i class="fab fa-whatsapp"></i> {{ owner.phone_number }}
                         </a>
+                        {% else %}
+                        <span class="rv-val">Belum diisi</span>
+                        {% endif %}
                     </div>
 
-                    <div class="small">
-                        <strong class="text-muted d-block">Alamat Email:</strong>
-                        <span class="text-dark">{{ owner.email }}</span>
+                    <div class="rv-contact">
+                        <span class="rv-k">Alamat email</span>
+                        <span class="rv-val">{{ owner.email|default:"-" }}</span>
                     </div>
                     {% else %}
-                    <div class="alert alert-secondary small mb-0">
-                        Listing ini merupakan data bawaan sistem (belum diklaim oleh pemilik perorangan).
-                    </div>
+                    <p class="rv-system">Listing ini merupakan data bawaan sistem (belum diklaim oleh pemilik perorangan).</p>
                     {% endif %}
                 </div>
 
-                <!-- Action Box -->
-                <div class="card border rounded-16 p-4 shadow-sm bg-white sticky-top" style="top: 90px;">
-                    <h2 class="h6 font-weight-800 text-dark mb-3 border-bottom pb-2">
-                        <i class="fas fa-check-double text-primary mr-1"></i> Keputusan Moderasi
-                    </h2>
+                <div class="rv-box">
+                    <h2>Keputusan moderasi</h2>
 
                     <form method="POST">
                         {% csrf_token %}
 
-                        <div class="mb-3">
-                            <label class="form-label font-weight-700 text-dark small text-uppercase">Catatan Verifikasi / Alasan Revisi</label>
-                            <textarea name="admin_notes" class="form-control" rows="4" placeholder="Wajib diisi jika meminta revisi atau menolak pengajuan..."></textarea>
-                            <small class="text-muted d-block mt-1">Catatan ini akan langsung terlihat oleh pemilik kost pada dashboard miliknya.</small>
+                        <label class="rv-label" for="ownerNotes">Catatan verifikasi / alasan revisi</label>
+                        <textarea name="owner_notes" id="ownerNotes" class="rv-textarea" rows="4" placeholder="Wajib diisi jika meminta revisi atau menolak pengajuan"></textarea>
+                        <small class="rv-hint" id="ownerNotesHint">Catatan ini langsung terlihat oleh pemilik kost di dashboard miliknya.</small>
+
+                        <div class="rv-actions">
+                            <button type="submit" name="action" value="approve" class="rv-btn rv-btn-primary" onclick="return confirmAction('Apakah Anda yakin ingin MENYETUJUI dan MEMPUBLIKASIKAN kost ini?', false);">
+                                <i class="fas fa-check"></i> Setujui &amp; publikasikan
+                            </button>
+
+                            <button type="submit" name="action" value="revision" class="rv-btn rv-btn-ghost" onclick="return confirmAction('Kembalikan pengajuan ini ke pemilik dengan status PERLU REVISI?', true);">
+                                <i class="fas fa-pencil-alt"></i> Minta revisi pemilik
+                            </button>
+
+                            <button type="submit" name="action" value="reject" class="rv-btn rv-btn-danger" onclick="return confirmAction('Tolak pengajuan listing kost ini?', true);">
+                                <i class="fas fa-times"></i> Tolak pengajuan
+                            </button>
                         </div>
-
-                        <!-- 1. Tombol Setujui -->
-                        <button type="submit" name="action" value="approve" class="btn btn-success btn-block font-weight-800 py-2 mb-2 shadow-sm" style="border-radius: 10px;" onclick="return confirm('Apakah Anda yakin ingin MENYETUJUI dan MEMPUBLIKASIKAN kost ini?');">
-                            <i class="fas fa-check mr-1"></i> Setujui & Publikasikan
-                        </button>
-
-                        <!-- 2. Tombol Minta Revisi -->
-                        <button type="submit" name="action" value="revision" class="btn btn-warning btn-block font-weight-800 py-2 mb-2 text-dark shadow-sm" style="border-radius: 10px;" onclick="return confirm('Kembalikan pengajuan ini ke pemilik dengan status PERLU REVISI?');">
-                            <i class="fas fa-pencil-alt mr-1"></i> Minta Revisi Pemilik
-                        </button>
-
-                        <!-- 3. Tombol Tolak -->
-                        <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-block font-weight-700 py-2" style="border-radius: 10px;" onclick="return confirm('Tolak pengajuan listing kost ini?');">
-                            <i class="fas fa-times mr-1"></i> Tolak Pengajuan
-                        </button>
                     </form>
                 </div>
 
-            </div>
+            </aside>
 
         </div>
-
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
+// Konfirmasi aksi. Revisi dan penolakan wajib menyertakan catatan untuk pemilik.
+function confirmAction(message, needsNotes) {
+    const notes = document.getElementById('ownerNotes');
+    const hint = document.getElementById('ownerNotesHint');
+    if (needsNotes && notes && !notes.value.trim()) {
+        notes.classList.add('is-invalid');
+        if (hint) {
+            hint.classList.add('is-invalid');
+            hint.textContent = 'Isi catatan terlebih dahulu agar pemilik tahu apa yang harus diperbaiki.';
+        }
+        notes.focus();
+        return false;
+    }
+    return confirm(message);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
-    const lat = {{ kost.latitude|default:"-6.1702" }};
-    const lng = {{ kost.longitude|default:"106.7825" }};
+    const notes = document.getElementById('ownerNotes');
+    if (notes) {
+        notes.addEventListener('input', () => {
+            notes.classList.remove('is-invalid');
+            const hint = document.getElementById('ownerNotesHint');
+            if (hint) {
+                hint.classList.remove('is-invalid');
+                hint.textContent = 'Catatan ini langsung terlihat oleh pemilik kost di dashboard miliknya.';
+            }
+        });
+    }
+
+    const lat = {{ kost.latitude|unlocalize|default:"-6.1702" }};
+    const lng = {{ kost.longitude|unlocalize|default:"106.7825" }};
     const kostName = "{{ kost.name|escapejs }}";
 
     if (typeof L !== 'undefined') {

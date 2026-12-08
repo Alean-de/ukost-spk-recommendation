@@ -5,310 +5,748 @@
 {% block nav_browse %}active{% endblock %}
 {% block nav_browse_main %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Eksplorasi & Cari Kost
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "kb-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.kb-page {
+    --kb-ink: #17212b;
+    --kb-muted: #5f6b77;
+    --kb-line: #e1e7ef;
+    --kb-line-strong: #c8d2df;
+    --kb-canvas: #f5f8fc;
+    --kb-surface: #ffffff;
+    --kb-primary: var(--primary-500, #2563eb);
+    --kb-primary-deep: var(--primary-700, #1e3a8a);
+    --kb-primary-soft: var(--primary-50, #eff6ff);
+    --kb-warn: #b42318;
+    --kb-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--kb-ink);
+    background: var(--kb-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 5rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.kb-page *:focus-visible { outline: 2px solid var(--kb-primary); outline-offset: 2px; }
+
+/* ---------- Hero ---------- */
+.kb-hero { background: var(--kb-primary-deep); color: #ffffff; padding: 2.5rem 0 2.25rem; }
+.kb-hero-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.25rem 2rem; }
+
+.kb-hero h1 {
+    font-family: var(--kb-display);
+    font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+}
+
+.kb-hero-sub { margin: 0; color: rgba(255, 255, 255, 0.8); max-width: 56ch; }
+
+/* ---------- Tombol ---------- */
+.kb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.kb-btn-primary { background: var(--kb-primary); color: #ffffff; }
+.kb-btn-primary:hover { background: var(--kb-primary-deep); color: #ffffff; text-decoration: none; }
+.kb-btn-ghost { background: var(--kb-surface); color: var(--kb-ink); border-color: var(--kb-line-strong); }
+.kb-btn-ghost:hover { background: var(--kb-canvas); color: var(--kb-ink); text-decoration: none; }
+.kb-btn-light { background: #ffffff; color: var(--kb-primary-deep); }
+.kb-btn-light:hover { background: var(--kb-primary-soft); color: var(--kb-primary-deep); text-decoration: none; }
+.kb-btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+.kb-btn-block { display: flex; width: 100%; }
+
+/* ---------- Layout ---------- */
+.kb-main { padding-top: 1.75rem; }
+.kb-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+/* ---------- Filter ---------- */
+.kb-sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 16px; }
+.kb-filter { background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 16px; padding: 1.1rem 1.25rem 1.25rem; }
+
+.kb-filter-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.85rem; }
+.kb-filter-head h2 { margin: 0; font-family: var(--kb-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.kb-reset { font-size: 0.85rem; font-weight: 600; color: var(--kb-muted); text-decoration: none; }
+.kb-reset:hover { color: var(--kb-primary-deep); text-decoration: none; }
+
+.kb-fgroup { padding: 1rem 0; border-top: 1px solid var(--kb-line); }
+.kb-ftitle { display: block; margin: 0 0 0.55rem 0; font-size: 0.88rem; font-weight: 700; color: var(--kb-ink); }
+
+.kb-input,
+.kb-select {
+    display: block;
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--kb-ink);
+    background-color: var(--kb-surface);
+    border: 1px solid var(--kb-line-strong);
+    border-radius: 10px;
+}
+
+.kb-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2366727d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+
+.kb-input:focus,
+.kb-select:focus { outline: 0; border-color: var(--kb-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kb-primary) 20%, transparent); }
+.kb-input::placeholder { color: #8b969f; }
+
+.kb-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.kb-chips.is-spaced { margin-top: 0.55rem; }
+.kb-chip { position: relative; margin: 0; cursor: pointer; }
+.kb-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.kb-chip span,
+.kb-chip-btn {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--kb-line-strong);
+    border-radius: 999px;
+    background: var(--kb-surface);
+    color: #3b4753;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.kb-chip-btn { cursor: pointer; }
+.kb-chip:hover span,
+.kb-chip-btn:hover { border-color: var(--kb-primary); }
+.kb-chip input:checked + span,
+.kb-chip-btn.is-active { background: var(--kb-primary-soft); border-color: var(--kb-primary); color: var(--kb-primary-deep); }
+.kb-chip input:focus-visible + span { outline: 2px solid var(--kb-primary); outline-offset: 2px; }
+
+.kb-details { border-top: 1px solid var(--kb-line); }
+.kb-details > summary { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; font-size: 0.88rem; font-weight: 700; cursor: pointer; list-style: none; }
+.kb-details > summary::-webkit-details-marker { display: none; }
+.kb-details > summary::after { content: ""; width: 8px; height: 8px; margin: 0 4px 3px 0; border-right: 2px solid var(--kb-muted); border-bottom: 2px solid var(--kb-muted); transform: rotate(45deg); transition: transform 0.15s ease; }
+.kb-details[open] > summary::after { margin-bottom: -3px; transform: rotate(-135deg); }
+.kb-details-body { display: grid; gap: 0.15rem; padding-bottom: 1rem; }
+
+.kb-check { display: flex; align-items: center; gap: 0.55rem; margin: 0; padding: 0.3rem 0; font-size: 0.9rem; cursor: pointer; }
+.kb-check input { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: var(--kb-primary); cursor: pointer; }
+.kb-check i { width: 1.1em; text-align: center; color: var(--kb-muted); }
+
+.kb-apply { padding-top: 1rem; border-top: 1px solid var(--kb-line); }
+
+/* Tombol buka filter (mobile) */
+.kb-filter-toggle { display: none; }
+
+/* ---------- Toolbar hasil ---------- */
+.kb-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; margin-bottom: 1.1rem; }
+.kb-toolbar-left { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.kb-toolbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+
+.kb-count { margin: 0; font-size: 1rem; font-weight: 600; }
+.kb-count strong { font-family: var(--kb-display); font-size: 1.3rem; color: var(--kb-primary-deep); }
+.kb-tag { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 6px; background: var(--kb-primary-soft); color: var(--kb-primary-deep); font-size: 0.75rem; font-weight: 700; }
+
+.kb-sort { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.88rem; color: var(--kb-muted); }
+.kb-sort .kb-select { width: auto; height: 40px; font-size: 0.88rem; color: var(--kb-ink); }
+
+.kb-view { display: inline-flex; border: 1px solid var(--kb-line-strong); border-radius: 10px; overflow: hidden; background: var(--kb-surface); }
+.kb-view button { width: 40px; height: 38px; border: 0; background: transparent; color: var(--kb-muted); cursor: pointer; }
+.kb-view button + button { border-left: 1px solid var(--kb-line-strong); }
+.kb-view button:hover { background: var(--kb-canvas); }
+.kb-view button.is-active { background: var(--kb-primary-soft); color: var(--kb-primary-deep); }
+
+/* ---------- Daftar kost ---------- */
+.kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 1.1rem; }
+.kb-list { display: grid; gap: 1rem; }
+
+.kb-card { display: flex; flex-direction: column; min-width: 0; background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 16px; overflow: hidden; }
+
+.kb-media { position: relative; aspect-ratio: 16 / 10; background: #dfe6ef; }
+.kb-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.kb-badges-top { position: absolute; top: 0.65rem; left: 0.65rem; right: 0.65rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.kb-badges-bottom { position: absolute; left: 0.65rem; right: 0.65rem; bottom: 0.65rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.kb-pill { display: inline-block; padding: 0.12rem 0.6rem; border-radius: 6px; background: rgba(255, 255, 255, 0.95); color: var(--kb-ink); font-size: 0.75rem; font-weight: 700; }
+.kb-pill.is-low { background: #fef3f2; color: var(--kb-warn); }
+
+.kb-fav { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.95); color: #4b5763; cursor: pointer; }
+.kb-fav:hover { color: #dc2626; }
+.kb-fav.is-active { color: #dc2626; }
+
+.kb-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 1rem; }
+
+.kb-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.85rem; }
+.kb-rating { font-weight: 700; }
+.kb-rating i { color: #f5a623; }
+.kb-verified { padding: 0.05rem 0.55rem; border: 1px solid #bbf7d0; border-radius: 6px; background: #f0fdf4; color: #166534; font-size: 0.75rem; font-weight: 600; }
+
+.kb-title { margin: 0 0 0.4rem 0; font-family: var(--kb-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kb-title a { color: var(--kb-ink); text-decoration: none; }
+.kb-title a:hover { color: var(--kb-primary-deep); }
+
+.kb-loc { display: flex; gap: 0.45rem; margin: 0 0 0.8rem 0; font-size: 0.85rem; color: var(--kb-muted); }
+.kb-loc i { margin-top: 0.25rem; }
+
+.kb-facs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
+.kb-fac { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border: 1px solid var(--kb-line); border-radius: 6px; background: var(--kb-canvas); color: #3b4753; font-size: 0.78rem; }
+.kb-fac.is-more { background: var(--kb-primary-soft); border-color: transparent; color: var(--kb-primary-deep); font-weight: 700; }
+
+.kb-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.75rem; margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--kb-line); }
+.kb-price { font-family: var(--kb-display); font-size: 1.2rem; font-weight: 700; line-height: 1.15; color: var(--kb-primary-deep); }
+.kb-period { font-size: 0.78rem; color: var(--kb-muted); }
+.kb-actions { display: flex; align-items: center; gap: 0.4rem; }
+
+.kb-cmp { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--kb-line-strong); border-radius: 10px; background: var(--kb-surface); color: var(--kb-muted); cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.kb-cmp:hover { border-color: var(--kb-primary); color: var(--kb-primary-deep); }
+.kb-cmp.is-active { background: var(--kb-primary-soft); border-color: var(--kb-primary); color: var(--kb-primary-deep); }
+.kb-cmp.is-full { background: var(--kb-canvas); color: #98a3ae; cursor: not-allowed; }
+
+/* Mode list */
+.kb-list .kb-card { flex-direction: row; }
+.kb-list .kb-media { flex: 0 0 280px; aspect-ratio: auto; min-height: 210px; }
+
+/* ---------- Kosong ---------- */
+.kb-empty { grid-column: 1 / -1; padding: 3.5rem 1.5rem; text-align: center; background: var(--kb-surface); border: 1px dashed var(--kb-line-strong); border-radius: 16px; }
+.kb-empty > i { display: block; margin-bottom: 0.9rem; font-size: 2rem; color: #aab4ba; }
+.kb-empty h3 { margin: 0 0 0.4rem 0; font-family: var(--kb-display); font-size: 1.25rem; font-weight: 700; }
+.kb-empty p { max-width: 460px; margin: 0 auto 1.4rem auto; color: var(--kb-muted); }
+.kb-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+
+/* ---------- Paginasi ---------- */
+.kb-results { scroll-margin-top: 1rem; }
+.kb-range { font-size: 0.85rem; color: var(--kb-muted); }
+
+.kb-pager { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; }
+.kb-page-list { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+
+.kb-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--kb-line-strong);
+    border-radius: 10px;
+    background: var(--kb-surface);
+    color: var(--kb-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+a.kb-page-btn:hover { border-color: var(--kb-primary); color: var(--kb-primary-deep); text-decoration: none; }
+.kb-page-btn.is-current { background: var(--kb-primary); border-color: var(--kb-primary); color: #ffffff; }
+.kb-page-btn.is-disabled { background: var(--kb-canvas); color: #98a3ae; cursor: not-allowed; }
+.kb-page-gap { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 40px; color: var(--kb-muted); }
+.kb-page-status { display: none; font-size: 0.88rem; font-weight: 600; color: var(--kb-muted); }
+
+@media (max-width: 575px) {
+    .kb-pager { justify-content: space-between; }
+    .kb-page-list { display: none; }
+    .kb-page-status { display: inline; }
+}
+
+/* ---------- Bar bandingkan ---------- */
+.kb-tray { position: fixed; left: 50%; bottom: 1.25rem; z-index: 30; display: flex; align-items: center; gap: 1rem; width: max-content; max-width: calc(100% - 2rem); padding: 0.65rem 0.75rem 0.65rem 1.1rem; border-radius: 14px; background: var(--kb-primary-deep); color: #ffffff; transform: translateX(-50%); }
+.kb-tray[hidden] { display: none; }
+.kb-tray-text { font-size: 0.9rem; }
+.kb-tray-text strong { font-family: var(--kb-display); font-size: 1.05rem; }
+.kb-tray-actions { display: flex; gap: 0.5rem; }
+.kb-tray .kb-btn-outline { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+.kb-tray .kb-btn-outline:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 991px) {
+    .kb-layout { grid-template-columns: minmax(0, 1fr); }
+    .kb-filter-toggle { display: inline-flex; }
+    .kb-sidebar { display: none; position: static; max-height: none; overflow: visible; margin-bottom: 0.25rem; }
+    .kb-sidebar.is-open { display: block; }
+}
+
+@media (max-width: 767px) {
+    .kb-hero { padding: 1.75rem 0 1.5rem; }
+    .kb-hero-actions, .kb-hero-actions .kb-btn { width: 100%; }
+    .kb-grid { grid-template-columns: minmax(0, 1fr); }
+    .kb-list .kb-card { flex-direction: column; }
+    .kb-list .kb-media { flex: none; aspect-ratio: 16 / 10; min-height: 0; }
+    .kb-toolbar-right { width: 100%; justify-content: space-between; }
+    .kb-tray { width: calc(100% - 2rem); justify-content: space-between; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kb-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="browse-wrapper">
-    <div class="container">
-        
-        <!-- Page Header -->
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
-            <div>
-                <h1 class="h4 font-weight-700 text-dark mb-0">Eksplorasi & Cari Kost</h1>
-                <p class="text-muted small mb-0">Direktori hunian terverifikasi di sekitar Kampus UKRIDA Tanjung Duren & Kedoya.</p>
-            </div>
-            <div>
-                <a href="{% url 'cari_kost' %}" class="btn btn-outline-primary btn-sm font-weight-600" style="border-radius: 4px;">
-                    <i class="fas fa-sliders-h mr-1"></i> Cari Kost Sesuai Kebutuhan
-                </a>
+<div class="kb-page">
+
+    <header class="kb-hero">
+        <div class="container">
+            <div class="kb-hero-top">
+                <div>
+                    <h1>Eksplorasi dan cari kost</h1>
+                    <p class="kb-hero-sub">Direktori hunian terverifikasi di sekitar Kampus UKRIDA Tanjung Duren dan Kedoya.</p>
+                </div>
+                <div class="kb-hero-actions">
+                    <a href="{% url 'cari_kost' %}" class="kb-btn kb-btn-light">
+                        <i class="fas fa-sliders-h"></i> Cari kost sesuai kebutuhan
+                    </a>
+                </div>
             </div>
         </div>
+    </header>
 
-        <!-- Main Layout: 2 Columns (Filter Sidebar + Listings Canvas) -->
-        <div class="browse-layout-grid">
-            
-            <!-- Left Filter Sidebar -->
-            <aside class="filter-sidebar">
-                <div class="filter-sidebar-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                        <span class="small font-weight-700 text-dark text-uppercase" style="letter-spacing: 0.04em;">
-                            <i class="fas fa-filter text-primary mr-1"></i> Filter Pencarian
-                        </span>
-                        <a href="{% url 'browse_kost' %}" class="small text-muted font-weight-600 text-decoration-none" title="Hapus semua filter">
-                            <i class="fas fa-undo-alt mr-1"></i> Reset
+    <div class="container kb-main">
+        <div class="kb-layout">
+
+            <!-- Filter -->
+            <aside class="kb-sidebar" id="filterSidebar" aria-label="Filter pencarian">
+                <div class="kb-filter">
+                    <div class="kb-filter-head">
+                        <h2>Filter pencarian</h2>
+                        <a href="{% url 'browse_kost' %}" class="kb-reset" title="Hapus semua filter">
+                            <i class="fas fa-undo-alt"></i> Reset
                         </a>
                     </div>
 
                     <form method="GET" action="{% url 'browse_kost' %}" id="filterForm">
                         <input type="hidden" name="view" value="{{ view_mode }}" id="hiddenViewMode">
 
-                        <!-- 1. Kata Kunci -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">Kata Kunci / Area</label>
-                            <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Nama kost, jalan..." style="border-radius: 6px;">
+                        <!-- Kata kunci -->
+                        <div class="kb-fgroup">
+                            <label class="kb-ftitle" for="filterQ">Kata kunci atau area</label>
+                            <input type="text" id="filterQ" name="q" value="{{ search_q }}" class="kb-input" placeholder="Nama kost, jalan...">
                         </div>
 
-                        <!-- 2. Kampus Acuan -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">Kampus Utama</label>
-                            <select name="campus" class="form-control form-control-sm form-select" style="border-radius: 6px;">
-                                <option value="">Semua Kampus UKRIDA</option>
+                        <!-- Kampus -->
+                        <div class="kb-fgroup">
+                            <label class="kb-ftitle" for="filterCampus">Kampus utama</label>
+                            <select id="filterCampus" name="campus" class="kb-select">
+                                <option value="">Semua kampus UKRIDA</option>
                                 {% for camp in campuses %}
-                                    <option value="{{ camp.id }}" {% if campus_id == camp.id|stringformat:"s" %}selected{% endif %}>
-                                        {{ camp.name }}
-                                    </option>
+                                    <option value="{{ camp.id }}" {% if campus_id == camp.id|stringformat:"s" %}selected{% endif %}>{{ camp.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
 
-                        <!-- 3. Tipe Hunian / Gender -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">Tipe Kost</label>
-                            <div class="d-flex flex-wrap gap-1">
-                                <label class="btn btn-xs {% if room_type == 'Semua' or not room_type %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
-                                    <input type="radio" name="room_type" value="Semua" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Semua' or not room_type %}checked{% endif %}> Semua
+                        <!-- Tipe kost -->
+                        <fieldset class="kb-fgroup" style="margin: 0; min-width: 0; border-left: 0; border-right: 0; border-bottom: 0;">
+                            <legend class="kb-ftitle" style="width: auto; padding: 0;">Tipe kost</legend>
+                            <div class="kb-chips">
+                                <label class="kb-chip">
+                                    <input type="radio" name="room_type" value="Semua" {% if room_type == 'Semua' or not room_type %}checked{% endif %}>
+                                    <span>Semua</span>
                                 </label>
-                                <label class="btn btn-xs {% if room_type == 'Putri' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
-                                    <input type="radio" name="room_type" value="Putri" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Putri' %}checked{% endif %}> Putri
+                                <label class="kb-chip">
+                                    <input type="radio" name="room_type" value="Putri" {% if room_type == 'Putri' %}checked{% endif %}>
+                                    <span>Putri</span>
                                 </label>
-                                <label class="btn btn-xs {% if room_type == 'Putra' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
-                                    <input type="radio" name="room_type" value="Putra" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Putra' %}checked{% endif %}> Putra
+                                <label class="kb-chip">
+                                    <input type="radio" name="room_type" value="Putra" {% if room_type == 'Putra' %}checked{% endif %}>
+                                    <span>Putra</span>
                                 </label>
-                                <label class="btn btn-xs {% if room_type == 'Campur' %}btn-primary{% else %}btn-outline-secondary{% endif %} mb-0" style="border-radius: 4px; font-size: 0.75rem; padding: 3px 8px;">
-                                    <input type="radio" name="room_type" value="Campur" class="d-none" onchange="document.getElementById('filterForm').submit();" {% if room_type == 'Campur' %}checked{% endif %}> Campur
+                                <label class="kb-chip">
+                                    <input type="radio" name="room_type" value="Campur" {% if room_type == 'Campur' %}checked{% endif %}>
+                                    <span>Campur</span>
                                 </label>
+                            </div>
+                        </fieldset>
+
+                        <!-- Harga -->
+                        <div class="kb-fgroup">
+                            <label class="kb-ftitle" for="filterMaxPrice">Batas harga per bulan</label>
+                            <input type="number" id="filterMaxPrice" name="max_price" value="{{ max_price }}" class="kb-input" placeholder="Maksimal (Rp)" step="100000" min="0" inputmode="numeric">
+                            <div class="kb-chips is-spaced">
+                                <button type="button" class="kb-chip-btn {% if max_price == '1500000' %}is-active{% endif %}" data-price="1500000">&le; 1,5 jt</button>
+                                <button type="button" class="kb-chip-btn {% if max_price == '2000000' %}is-active{% endif %}" data-price="2000000">&le; 2,0 jt</button>
+                                <button type="button" class="kb-chip-btn {% if max_price == '2500000' %}is-active{% endif %}" data-price="2500000">&le; 2,5 jt</button>
                             </div>
                         </div>
 
-                        <!-- 4. Rentang Harga -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">Batas Harga per Bulan</label>
-                            <input type="number" name="max_price" value="{{ max_price }}" class="form-control form-control-sm mb-1" placeholder="Maksimal (Rp)" step="100000" style="border-radius: 6px;">
-                            <div class="d-flex flex-wrap gap-1 mt-1">
-                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='1500000'; document.getElementById('filterForm').submit();">&le; 1.5 Jt</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='2000000'; document.getElementById('filterForm').submit();">&le; 2.0 Jt</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary" style="font-size: 0.7rem; padding: 2px 6px;" onclick="document.getElementsByName('max_price')[0].value='2500000'; document.getElementById('filterForm').submit();">&le; 2.5 Jt</button>
-                            </div>
-                        </div>
-
-                        <!-- 5. Jarak Maksimum -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">Jarak Maksimum</label>
-                            <select name="max_distance" class="form-control form-control-sm form-select" style="border-radius: 6px;">
-                                <option value="">Semua Jarak</option>
-                                <option value="800" {% if max_distance == '800' %}selected{% endif %}>&le; 800m (Jalan Kaki)</option>
-                                <option value="1500" {% if max_distance == '1500' %}selected{% endif %}>&le; 1.5 km</option>
+                        <!-- Jarak -->
+                        <div class="kb-fgroup">
+                            <label class="kb-ftitle" for="filterDistance">Jarak maksimum</label>
+                            <select id="filterDistance" name="max_distance" class="kb-select">
+                                <option value="">Semua jarak</option>
+                                <option value="800" {% if max_distance == '800' %}selected{% endif %}>&le; 800 m (jalan kaki)</option>
+                                <option value="1500" {% if max_distance == '1500' %}selected{% endif %}>&le; 1,5 km</option>
                                 <option value="3000" {% if max_distance == '3000' %}selected{% endif %}>&le; 3 km</option>
                                 <option value="5000" {% if max_distance == '5000' %}selected{% endif %}>&le; 5 km</option>
                             </select>
                         </div>
 
-                        <!-- 6. Fasilitas Kamar (Pribadi) -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">
-                                <span>Fasilitas Kamar</span>
-                                <i class="fas fa-bed text-muted"></i>
-                            </label>
-                            <div class="custom-facility-grid">
+                        <!-- Fasilitas kamar -->
+                        <details class="kb-details" open>
+                            <summary><span><i class="fas fa-bed" aria-hidden="true" style="color: var(--kb-muted); margin-right: 0.4rem;"></i>Fasilitas kamar</span></summary>
+                            <div class="kb-details-body">
                                 {% for fac in facilities_pribadi %}
-                                <label class="custom-fac-item">
+                                <label class="kb-check">
                                     <input type="checkbox" name="facility" value="{{ fac.id }}" {% if fac.id in selected_facilities %}checked{% endif %}>
-                                    <span><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
+                                    <span><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
                                 </label>
                                 {% endfor %}
                             </div>
-                        </div>
+                        </details>
 
-                        <!-- 7. Fasilitas Bersama (Umum) -->
-                        <div class="filter-group-block">
-                            <label class="filter-section-title">
-                                <span>Fasilitas Bersama</span>
-                                <i class="fas fa-users text-muted"></i>
-                            </label>
-                            <div class="custom-facility-grid">
+                        <!-- Fasilitas bersama -->
+                        <details class="kb-details" open>
+                            <summary><span><i class="fas fa-users" aria-hidden="true" style="color: var(--kb-muted); margin-right: 0.4rem;"></i>Fasilitas bersama</span></summary>
+                            <div class="kb-details-body">
                                 {% for fac in facilities_umum %}
-                                <label class="custom-fac-item">
+                                <label class="kb-check">
                                     <input type="checkbox" name="facility" value="{{ fac.id }}" {% if fac.id in selected_facilities %}checked{% endif %}>
-                                    <span><i class="{{ fac.icon }} text-muted mr-1"></i> {{ fac.name }}</span>
+                                    <span><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
                                 </label>
                                 {% endfor %}
                             </div>
-                        </div>
+                        </details>
 
-                        <button type="submit" class="btn btn-primary btn-block font-weight-600 py-2" style="border-radius: 6px; font-size: 0.8125rem;">
-                            Terapkan Filter
-                        </button>
+                        <div class="kb-apply">
+                            <button type="submit" class="kb-btn kb-btn-primary kb-btn-block">Terapkan filter</button>
+                        </div>
                     </form>
                 </div>
             </aside>
 
-            <!-- Right Results Canvas -->
-            <main class="browse-results-canvas">
-                
-                <!-- Toolbar Row -->
-                <div class="browse-toolbar">
-                    <div class="d-flex align-items-center gap-2">
-                        <strong class="text-dark font-weight-700" style="font-size: 0.95rem;">
-                            {{ total_count }} Kost Tersedia
-                        </strong>
-                        {% if search_q or room_type != 'Semua' or max_price or selected_facilities %}
-                            <span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; font-size: 0.7rem; font-weight: 500;">Filter Aktif</span>
+            <!-- Hasil -->
+            <main class="kb-results" id="kbResults">
+
+                <div class="kb-toolbar">
+                    <div class="kb-toolbar-left">
+                        <h2 class="kb-count"><strong>{{ total_count }}</strong> kost tersedia</h2>
+                        {% if page_obj.has_other_pages %}
+                            <span class="kb-range">Menampilkan {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</span>
+                        {% endif %}
+                        {% if search_q or campus_id or max_price or max_distance or selected_facilities or room_type and room_type != 'Semua' %}
+                            <span class="kb-tag">Filter aktif</span>
                         {% endif %}
                     </div>
 
-                    <div class="d-flex align-items-center flex-wrap gap-2">
-                        <!-- Urutkan -->
-                        <div class="d-flex align-items-center gap-1">
-                            <label class="small text-muted mb-0">Urutkan:</label>
-                            <select class="form-control form-control-sm form-select" style="width: auto; border-radius: 6px; font-size: 0.8125rem;" onchange="location.href='?view={{ view_mode }}&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort=' + this.value;">
-                                <option value="rating_desc" {% if sort_by == 'rating_desc' %}selected{% endif %}>Rating Tertinggi</option>
-                                <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Harga Terendah</option>
-                                <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Harga Tertinggi</option>
-                                <option value="distance_asc" {% if sort_by == 'distance_asc' %}selected{% endif %}>Jarak Terdekat</option>
-                            </select>
-                        </div>
+                    <div class="kb-toolbar-right">
+                        <button type="button" class="kb-btn kb-btn-ghost kb-btn-sm kb-filter-toggle" id="btnToggleFilter" aria-expanded="false" aria-controls="filterSidebar">
+                            <i class="fas fa-filter"></i> Filter <span class="kb-tag" id="activeFilterCount" hidden>0</span>
+                        </button>
 
-                        <!-- Mode Grid / List -->
-                        <div class="view-toggle-btns">
-                            <a href="?view=grid&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort={{ sort_by }}" class="view-toggle-btn {% if view_mode != 'list' %}active{% endif %}" title="Tampilan Grid">
+                        <!-- Urutkan: ikut dikirim bersama form filter agar semua filter tetap terbawa -->
+                        <label class="kb-sort" for="sortSelect">
+                            Urutkan
+                            <select id="sortSelect" name="sort" form="filterForm" class="kb-select">
+                                <option value="rating_desc" {% if sort_by == 'rating_desc' %}selected{% endif %}>Rating tertinggi</option>
+                                <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Harga terendah</option>
+                                <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Harga tertinggi</option>
+                                <option value="distance_asc" {% if sort_by == 'distance_asc' %}selected{% endif %}>Jarak terdekat</option>
+                            </select>
+                        </label>
+
+                        <div class="kb-view" role="group" aria-label="Mode tampilan">
+                            <button type="button" data-view="grid" class="{% if view_mode != 'list' %}is-active{% endif %}" title="Tampilan grid" aria-label="Tampilan grid" aria-pressed="{% if view_mode != 'list' %}true{% else %}false{% endif %}">
                                 <i class="fas fa-th-large"></i>
-                            </a>
-                            <a href="?view=list&q={{ search_q }}&campus={{ campus_id }}&room_type={{ room_type }}&max_price={{ max_price }}&max_distance={{ max_distance }}&sort={{ sort_by }}" class="view-toggle-btn {% if view_mode == 'list' %}active{% endif %}" title="Tampilan List">
+                            </button>
+                            <button type="button" data-view="list" class="{% if view_mode == 'list' %}is-active{% endif %}" title="Tampilan daftar" aria-label="Tampilan daftar" aria-pressed="{% if view_mode == 'list' %}true{% else %}false{% endif %}">
                                 <i class="fas fa-list"></i>
-                            </a>
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Listings Container -->
-                <div class="kost-list-container {% if view_mode == 'list' %}list-mode{% else %}kost-grid{% endif %}" id="browseKostContainer">
+                <!-- Daftar kost -->
+                <div class="{% if view_mode == 'list' %}kb-list{% else %}kb-grid{% endif %}" id="browseKostContainer">
                     {% for k in kosts %}
-                    <article class="prop-card" data-id="{{ k.id }}">
-                        
-                        <!-- Media Container -->
-                        <div class="prop-card-media">
+                    <article class="kb-card" data-id="{{ k.id }}">
+
+                        <div class="kb-media">
                             <img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy">
-                            
-                            <!-- Badges Top -->
-                            <div class="prop-badge-group-top">
-                                <span class="prop-pill {% if k.gender_type == 'Putri' %}pill-gender-putri{% elif k.gender_type == 'Putra' %}pill-gender-putra{% else %}pill-gender-campur{% endif %}">
-                                    {{ k.get_gender_type_display }}
-                                </span>
-                                
-                                <button class="prop-fav-btn {% if k.id in user_fav_ids %}active{% endif %}" data-kost-id="{{ k.id }}" title="Simpan ke Favorit" onclick="toggleFav('{{ k.id }}', this)">
-                                    <i class="{% if k.id in user_fav_ids %}fas text-danger{% else %}far{% endif %} fa-heart"></i>
+
+                            <div class="kb-badges-top">
+                                <span class="kb-pill">{{ k.get_gender_type_display }}</span>
+                                <button type="button" class="kb-fav {% if k.id in user_fav_ids %}is-active{% endif %}" data-kost-id="{{ k.id }}" title="Simpan ke favorit" aria-label="Simpan {{ k.name }} ke favorit" aria-pressed="{% if k.id in user_fav_ids %}true{% else %}false{% endif %}">
+                                    <i class="{% if k.id in user_fav_ids %}fas{% else %}far{% endif %} fa-heart"></i>
                                 </button>
                             </div>
 
-                            <!-- Badges Bottom -->
-                            <div class="prop-badge-bottom">
-                                <span class="pill-avail {% if k.room_available <= 1 %}low-stock{% endif %}">
-                                    Sisa {{ k.room_available }} Kamar
+                            <div class="kb-badges-bottom">
+                                <span class="kb-pill {% if k.room_available <= 1 %}is-low{% endif %}">
+                                    {% if k.room_available == 0 %}Kamar penuh{% else %}Sisa {{ k.room_available }} kamar{% endif %}
                                 </span>
-                                <span class="pill-avail">
-                                    {{ k.room_size }}
-                                </span>
+                                <span class="kb-pill">{{ k.room_size }}</span>
                             </div>
                         </div>
 
-                        <!-- Card Content -->
-                        <div class="prop-card-content">
-                            <div class="prop-rating-row">
-                                <span class="prop-rating">
-                                    <i class="fas fa-star text-warning"></i> {{ k.rating }}
-                                </span>
-                                <span class="badge" style="font-size: 0.7rem; font-weight: 500; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 1px 6px; border-radius: 4px;">
-                                    Terverifikasi
-                                </span>
+                        <div class="kb-body">
+                            <div class="kb-meta">
+                                <span class="kb-rating"><i class="fas fa-star"></i> {{ k.rating }}</span>
+                                <span class="kb-verified">Terverifikasi</span>
                             </div>
 
-                            <h3 class="prop-title">
-                                <a href="{% url 'detail_kost' k.id %}">{{ k.name }}</a>
-                            </h3>
+                            <h3 class="kb-title"><a href="{% url 'detail_kost' k.id %}">{{ k.name }}</a></h3>
 
-                            <p class="prop-location">
-                                <i class="fas fa-map-marker-alt text-muted mr-1"></i>
-                                <span>{{ k.district }}, {{ k.city }} &bull; {{ k.distance_to_campus_1 }}m ke Kampus 1</span>
+                            <p class="kb-loc">
+                                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                                <span>{{ k.location }}, {{ k.city }}. {{ k.distance_to_campus_1 }} m ke Kampus 1</span>
                             </p>
 
-                            <!-- Facility Pills preview -->
-                            <div class="prop-facilities-pills">
+                            <div class="kb-facs">
                                 {% for fac in k.all_facilities_list|slice:":3" %}
-                                <span class="fac-pill">
-                                    <i class="{{ fac.icon }}"></i> {{ fac.name }}
-                                </span>
+                                <span class="kb-fac"><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
                                 {% endfor %}
                                 {% if k.all_facilities_list|length > 3 %}
-                                <span class="fac-pill font-weight-600 text-primary">
-                                    +{{ k.all_facilities_list|length|add:"-3" }}
-                                </span>
+                                <span class="kb-fac is-more">+{{ k.all_facilities_list|length|add:"-3" }}</span>
                                 {% endif %}
                             </div>
 
-                            <!-- Footer Price & Action -->
-                            <div class="prop-card-footer">
-                                <div class="prop-price-box">
-                                    <div class="price-num">{{ k.formatted_price }}</div>
-                                    <div class="price-period">/ bulan</div>
+                            <div class="kb-foot">
+                                <div>
+                                    <div class="kb-price">{{ k.formatted_price }}</div>
+                                    <div class="kb-period">per bulan</div>
                                 </div>
-                                <div class="prop-card-actions">
-                                    <a href="{% url 'bandingkan' %}" class="btn btn-sm btn-outline-secondary" style="border-radius: 6px; padding: 4px 8px; font-size: 0.75rem;" title="Tambahkan ke Bandingkan">
-                                        <i class="fas fa-columns"></i>
-                                    </a>
-                                    <a href="{% url 'detail_kost' k.id %}" class="btn btn-sm btn-primary font-weight-600 px-3" style="border-radius: 6px; font-size: 0.8125rem;">
-                                        Detail
-                                    </a>
+                                <div class="kb-actions">
+                                    <button type="button" class="kb-cmp{% if k.id|stringformat:'s' in compare_state.ids %} is-active{% endif %}" data-compare-id="{{ k.id }}" title="Tambahkan ke bandingkan" aria-label="Tambahkan {{ k.name }} ke bandingkan" aria-pressed="{% if k.id|stringformat:'s' in compare_state.ids %}true{% else %}false{% endif %}">
+                                        <i class="fas {% if k.id|stringformat:'s' in compare_state.ids %}fa-check{% else %}fa-columns{% endif %}"></i>
+                                    </button>
+                                    <a href="{% url 'detail_kost' k.id %}" class="kb-btn kb-btn-primary kb-btn-sm">Detail</a>
                                 </div>
                             </div>
                         </div>
 
                     </article>
                     {% empty %}
-                    <div class="col-12 py-5 text-center bg-white rounded-8 border p-5">
-                        <i class="fas fa-search fa-2x text-muted mb-2"></i>
-                        <h4 class="h6 font-weight-700 text-dark mb-1">Tidak Ada Kost yang Cocok</h4>
-                        <p class="text-muted small mb-3">Coba sesuaikan filter pencarian atau gunakan pencarian rekomendasi cerdas.</p>
-                        <a href="{% url 'browse_kost' %}" class="btn btn-sm btn-outline-primary font-weight-600">
-                            Reset Semua Filter
-                        </a>
+                    <div class="kb-empty">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <h3>Tidak ada kost yang cocok</h3>
+                        <p>Longgarkan filter yang sedang aktif, atau gunakan pencarian rekomendasi untuk hasil yang dinilai sesuai kebutuhanmu.</p>
+                        <div class="kb-empty-actions">
+                            <a href="{% url 'browse_kost' %}" class="kb-btn kb-btn-ghost">Reset semua filter</a>
+                            <a href="{% url 'cari_kost' %}" class="kb-btn kb-btn-primary">Cari kost sesuai kebutuhan</a>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
 
+                <!-- Paginasi: query_string berisi semua filter aktif tanpa parameter page -->
+                {% if page_obj.has_other_pages %}
+                <nav class="kb-pager" aria-label="Halaman hasil">
+                    {% if page_obj.has_previous %}
+                    <a class="kb-page-btn" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}#kbResults" rel="prev" aria-label="Halaman sebelumnya">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i> <span>Sebelumnya</span>
+                    </a>
+                    {% else %}
+                    <span class="kb-page-btn is-disabled" aria-disabled="true">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i> <span>Sebelumnya</span>
+                    </span>
+                    {% endif %}
+
+                    <span class="kb-page-status">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+
+                    <ul class="kb-page-list">
+                        {% with pages=page_range|default:page_obj.paginator.page_range %}
+                        {% for p in pages %}
+                            {% if p == page_obj.paginator.ELLIPSIS %}
+                                <li><span class="kb-page-gap" aria-hidden="true">&hellip;</span></li>
+                            {% elif p == page_obj.number %}
+                                <li><span class="kb-page-btn is-current" aria-current="page" aria-label="Halaman {{ p }}, halaman saat ini">{{ p }}</span></li>
+                            {% else %}
+                                <li><a class="kb-page-btn" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ p }}#kbResults" aria-label="Ke halaman {{ p }}">{{ p }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% endwith %}
+                    </ul>
+
+                    {% if page_obj.has_next %}
+                    <a class="kb-page-btn" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}#kbResults" rel="next" aria-label="Halaman berikutnya">
+                        <span>Berikutnya</span> <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </a>
+                    {% else %}
+                    <span class="kb-page-btn is-disabled" aria-disabled="true">
+                        <span>Berikutnya</span> <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </span>
+                    {% endif %}
+                </nav>
+                {% endif %}
+
             </main>
         </div>
-
     </div>
+
+    <!-- Bar bandingkan -->
+    <div class="kb-tray" id="compareTray" hidden>
+        <span class="kb-tray-text"><strong id="compareCount">0</strong> kost dipilih untuk dibandingkan</span>
+        <div class="kb-tray-actions">
+            <button type="button" class="kb-btn kb-btn-outline kb-btn-sm" id="btnClearCompareTray">Kosongkan</button>
+            <a href="{% url 'bandingkan' %}" class="kb-btn kb-btn-light kb-btn-sm">Bandingkan</a>
+        </div>
+    </div>
+
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if compare_state %}{{ compare_state|json_script:"compare-state" }}{% endif %}
 <script>
-function toggleFav(kostId, btn) {
-    fetch('/api/favorite/' + kostId + '/', {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json'
+// Isi awal daftar bandingkan dari server agar tombol dan badge langsung benar
+(function () {
+    const el = document.getElementById('compare-state');
+    if (!el || !window.UKostCompare) return;
+    try { window.UKostCompare.init(JSON.parse(el.textContent)); } catch (e) { /* diisi lewat refresh() */ }
+})();
+
+const CSRF_TOKEN = '{{ csrf_token }}';
+
+const notifyUser = (msg, type = 'info') => {
+    if (window.Toast && typeof window.Toast.show === 'function') {
+        window.Toast.show(msg, type);
+    } else if (type === 'warning') {
+        alert(msg);
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const filterForm = document.getElementById('filterForm');
+    const hiddenView = document.getElementById('hiddenViewMode');
+    const sidebar = document.getElementById('filterSidebar');
+    const toggleBtn = document.getElementById('btnToggleFilter');
+    const activeCount = document.getElementById('activeFilterCount');
+    const tray = document.getElementById('compareTray');
+    const trayCount = document.getElementById('compareCount');
+
+    /* ---------- Filter ---------- */
+
+    // Ganti tipe kost, urutan, atau mode tampilan langsung memuat ulang hasil
+    document.querySelectorAll('input[name="room_type"]').forEach(radio => {
+        radio.addEventListener('change', () => filterForm.submit());
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', () => filterForm.submit());
+
+    document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            hiddenView.value = btn.dataset.view;
+            filterForm.submit();
+        });
+    });
+
+    document.querySelectorAll('[data-price]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterForm.elements['max_price'].value = btn.dataset.price;
+            filterForm.submit();
+        });
+    });
+
+    // Tombol filter untuk layar kecil
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            const open = sidebar.classList.toggle('is-open');
+            toggleBtn.setAttribute('aria-expanded', String(open));
+        });
+    }
+
+    // Hitung filter yang sedang terisi untuk lencana di tombol filter
+    const countActiveFilters = () => {
+        let n = 0;
+        const data = new FormData(filterForm);
+        for (const [key, value] of data.entries()) {
+            if (key === 'view' || key === 'sort') continue;
+            if (key === 'room_type' && value === 'Semua') continue;
+            if (String(value).trim() !== '') n += 1;
         }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.status === 'success') {
-            const icon = btn.querySelector('i');
-            if (data.is_favorite) {
-                btn.classList.add('active');
-                icon.classList.remove('far');
-                icon.classList.add('fas', 'text-danger');
-            } else {
-                btn.classList.remove('active');
-                icon.classList.remove('fas', 'text-danger');
-                icon.classList.add('far');
-            }
-            if (typeof Toast !== 'undefined' && Toast.show) {
-                Toast.show(data.message, data.is_favorite ? 'success' : 'info');
-            }
-        }
-    })
-    .catch(err => console.error('Error toggling favorite:', err));
-}
+        return n;
+    };
+    const activeFilters = countActiveFilters();
+    if (activeCount && activeFilters > 0) {
+        activeCount.textContent = activeFilters;
+        activeCount.hidden = false;
+    }
+
+    /* ---------- Favorit ---------- */
+
+    document.querySelectorAll('.kb-fav').forEach(btn => {
+        btn.addEventListener('click', () => {
+            fetch('/api/favorite/' + btn.dataset.kostId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': CSRF_TOKEN,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                if (data.status !== 'success') throw new Error('Gagal');
+                const icon = btn.querySelector('i');
+                btn.classList.toggle('is-active', !!data.is_favorite);
+                btn.setAttribute('aria-pressed', String(!!data.is_favorite));
+                icon.classList.toggle('fas', !!data.is_favorite);
+                icon.classList.toggle('far', !data.is_favorite);
+                notifyUser(data.message, data.is_favorite ? 'success' : 'info');
+            })
+            .catch(err => {
+                console.error('Gagal mengubah favorit:', err);
+                notifyUser('Favorit belum tersimpan. Coba lagi atau masuk ke akunmu.', 'warning');
+            });
+        });
+    });
+
+    /* ---------- Bandingkan (tersimpan di session lewat UKostCompare) ---------- */
+
+    window.UKostCompare.bind('.kb-cmp', (btn, info) => {
+        btn.classList.toggle('is-active', info.added);
+        btn.classList.toggle('is-full', info.blocked);
+        btn.setAttribute('aria-pressed', String(info.added));
+        btn.setAttribute('aria-disabled', String(info.blocked));
+        btn.querySelector('i').className = info.added ? 'fas fa-check' : 'fas fa-columns';
+        btn.title = info.added
+            ? 'Hapus dari bandingkan'
+            : (info.blocked ? 'Slot bandingkan penuh (' + info.count + '/' + info.max + ')' : 'Tambahkan ke bandingkan');
+    });
+
+    const renderTray = (info) => {
+        trayCount.textContent = info.count;
+        tray.hidden = info.count === 0;
+    };
+    window.UKostCompare.onChange(renderTray);
+    renderTray(window.UKostCompare.snapshot());
+
+    document.getElementById('btnClearCompareTray').addEventListener('click', () => window.UKostCompare.clear());
+});
 </script>
 {% endblock %}

@@ -114,7 +114,7 @@ class Command(BaseCommand):
                 'distance_1': 1200,
                 'distance_2': 2500,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
             },
             {
@@ -128,7 +128,7 @@ class Command(BaseCommand):
                 'distance_1': 2800,
                 'distance_2': 1800,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 3, 4, 5, 7, 8, 9, 11],
             },
             {
@@ -142,7 +142,7 @@ class Command(BaseCommand):
                 'distance_1': 2100,
                 'distance_2': 3200,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 4, 5, 6, 8, 9],
             },
             {
@@ -156,7 +156,7 @@ class Command(BaseCommand):
                 'distance_1': 800,
                 'distance_2': 2100,
                 'waiting_list': False,
-                'no_deposit_required': True,
+                'deposit': True,
                 'facilities': [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
             },
             {
@@ -170,7 +170,7 @@ class Command(BaseCommand):
                 'distance_1': 3500,
                 'distance_2': 1200,
                 'waiting_list': False,
-                'no_deposit_required': True,
+                'deposit': True,
                 'facilities': [1, 4, 5, 8, 9, 10],
             },
             {
@@ -184,7 +184,7 @@ class Command(BaseCommand):
                 'distance_1': 1500,
                 'distance_2': 2700,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 3, 4, 5, 6, 8, 9, 11],
             },
             {
@@ -198,7 +198,7 @@ class Command(BaseCommand):
                 'distance_1': 2400,
                 'distance_2': 900,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
             },
             {
@@ -212,7 +212,7 @@ class Command(BaseCommand):
                 'distance_1': 1000,
                 'distance_2': 2400,
                 'waiting_list': False,
-                'no_deposit_required': False,
+                'deposit': False,
                 'facilities': [1, 2, 4, 5, 7, 8, 9],
             },
         ]
@@ -230,7 +230,7 @@ class Command(BaseCommand):
                     'distance_to_campus_1': kdata['distance_1'],
                     'distance_to_campus_2': kdata['distance_2'],
                     'waiting_list': kdata['waiting_list'],
-                    'no_deposit_required': kdata['no_deposit_required'],
+                    'deposit': kdata['deposit'],
                 }
             )
 

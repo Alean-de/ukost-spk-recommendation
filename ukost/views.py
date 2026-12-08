@@ -1,146 +1,382 @@
-"""
-Views for U Kost application.
-Handles all page rendering, real database processing, recommendation, owner and admin flows.
-"""
 import json
+import logging
 import re
-import os
-from django.shortcuts import render, redirect, get_object_or_404
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.db.models import Q
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
-from django.db.models import Q, Sum
+from django.core.paginator import Paginator
+
+from .admin_moderasi_views import admin_moderasi_list, admin_moderasi_review
+from .constants import PRIORITY_CRITERIA
+from .forms import KostListingForm, OwnerRegisterForm, StudentLoginForm, StudentRegisterForm
 from .mock_data import (
-    get_all_kost, get_kost_by_id, get_recommended_kost,
-    get_kost_for_landing, CAMPUS_DATA, FAKULTAS_DATA,
-    FACILITIES_LIST, MOCK_HISTORY, MOCK_KOST_DATA
+    MOCK_HISTORY,
+    MOCK_KOST_DATA,
+    get_all_kost,
+    get_kost_by_id,
+    get_kost_for_landing,
+    get_recommended_kost,
 )
-from .forms import StudentRegisterForm, StudentLoginForm, OwnerRegisterForm, KostListingForm
 from .models import (
-    University, Faculty, StudyProgram, Facility,
-    History, Kost, Favorite, UserDetail
+    Facility,
+    Faculty,
+    Favorite,
+    History,
+    Kost,
+    StudyProgram,
+    University,
+)
+from .owner_views import (
+    owner_dashboard,
+    owner_kost_create,
+    owner_kost_delete,
+    owner_kost_edit,
+    owner_kost_list,
+    owner_kost_toggle_status,
 )
 from .services import apply_hard_filters, calculate_topsis
-from .constants import PRIORITY_CRITERIA
-from django.contrib import messages
-from django.contrib.auth import login, logout, update_session_auth_hash
-from django.contrib.auth.models import User
-from django.contrib.auth.decorators import login_required
 
-# Re-export owner & admin views for URL router
-from .owner_views import (
-    owner_dashboard, owner_kost_list, owner_kost_create,
-    owner_kost_edit, owner_kost_toggle_status, owner_kost_delete
-)
-from .admin_moderasi_views import (
-    admin_moderasi_list, admin_moderasi_review
-)
+User = get_user_model()
+logger = logging.getLogger(__name__)
+
+# Lama sesi saat "Ingat sesi login saya" dicentang; tanpa centang sesi berakhir saat browser ditutup
+REMEMBER_ME_SECONDS = getattr(settings, 'SESSION_COOKIE_AGE', 60 * 60 * 24 * 14)
+
+
+def _is_owner(user):
+    return bool(getattr(user, 'is_owner', False))
+
+
+def _is_admin_role(user):
+    return bool(getattr(user, 'is_admin_role', False))
+
+
+def _role_home_url(user):
+    """Nama URL tujuan setelah login, sesuai peran."""
+    if _is_owner(user):
+        return 'owner_dashboard'
+    if _is_admin_role(user):
+        return 'admin_moderasi_list'
+    return 'home'
+
+
+def _safe_next_url(request):
+    """Parameter `next` yang aman: satu host dan bukan halaman auth (hindari open redirect dan loop logout)."""
+    candidate = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if not candidate:
+        return ''
+    if not url_has_allowed_host_and_scheme(
+        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return ''
+    path = candidate.split('?', 1)[0].split('#', 1)[0]
+    if path in {reverse('login'), reverse('register'), reverse('logout')}:
+        return ''
+    return candidate
+
+
+def _build_session_user(user):
+    return {
+        'name': user.get_full_name() or user.nim,
+        'nim': user.nim,
+        'email': user.email,
+        'campus': user.university.name if user.university else 'UKRIDA',
+        'faculty': user.faculty.name if user.faculty else '',
+        'study_program': user.study_program.name if user.study_program else '',
+        'avatar_url': getattr(user, 'avatar_url', '') or None,
+        'phone': user.phone_number or '',
+        'bio': '',
+        'role': user.role,
+    }
+
+
+def _first_form_error(form):
+    non_field = form.non_field_errors()
+    if non_field:
+        return non_field[0]
+    for errors in form.errors.values():
+        if errors:
+            return errors[0]
+    return None
+
+
+def _flash_form_errors(request, form):
+    """Tampilkan tiap pesan error form sekali saja sebagai message."""
+    seen = set()
+    for errors in form.errors.values():
+        for err in errors:
+            if err not in seen:
+                seen.add(err)
+                messages.error(request, err)
+
+
+# ---------------------------------------------------------------------------
+# Struktur request.session untuk Bandingkan dan Rekomendasi
+#
+#   compare_ids       -> ['12', '45']  daftar bandingkan (maks. COMPARE_MAX), urut penambahan
+#   topsis_results    -> hasil TOPSIS dari pencarian aktif di sesi ini (diisi rekomendasi_view)
+#   facility_history  -> pilihan fasilitas terakhir; tidak ikut terhapus saat pencarian baru
+#   search_prefs      -> preferensi pencarian yang sedang diisi di wizard (sudah ada)
+#
+# Sesi baru (login ulang atau logout) otomatis kosong, jadi skor SPK tidak bocor ke sesi lain.
+# Riwayat pilihan fasilitas lintas sesi dibaca dari tabel History.
+# ---------------------------------------------------------------------------
+COMPARE_SESSION_KEY = 'compare_ids'
+TOPSIS_SESSION_KEY = 'topsis_results'
+FACILITY_HISTORY_SESSION_KEY = 'facility_history'
+COMPARE_MAX = 3
+RECOMMENDATION_LIMIT = 5  # jumlah kost teratas yang ditampilkan di halaman Rekomendasi
+TOPSIS_SESSION_LIMIT = 100  # batasi ukuran session; kost di luar peringkat ini tidak punya skor
+
+
+def _digits_only(values):
+    """Daftar string angka unik dengan urutan asli."""
+    out = []
+    for value in values or []:
+        text = str(value).strip()
+        if text.isdigit() and text not in out:
+            out.append(text)
+    return out
+
+
+def _wa_number(phone):
+    """Nomor WhatsApp format internasional untuk wa.me: 0812... atau 812... menjadi 62812..."""
+    digits = re.sub(r'\D', '', phone or '')
+    if not digits:
+        return ''
+    if digits.startswith('0'):
+        return '62' + digits[1:]
+    if digits.startswith('8'):
+        return '62' + digits
+    return digits
+
+
+def _to_int(value):
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _get_compare_ids(request):
+    raw = request.session.get(COMPARE_SESSION_KEY, [])
+    if not isinstance(raw, list):
+        raw = []
+    ids = []
+    for value in raw:
+        text = str(value).strip()
+        if text and text not in ids:
+            ids.append(text)
+    return ids[:COMPARE_MAX]
+
+
+def _set_compare_ids(request, ids):
+    request.session[COMPARE_SESSION_KEY] = list(ids)[:COMPARE_MAX]
+    request.session.modified = True
+
+
+def _compare_state(request):
+    """Dipakai template untuk mengisi badge dan tombol bandingkan tanpa menunggu request API."""
+    return {'ids': _get_compare_ids(request), 'max': COMPARE_MAX}
+
+
+def _compare_payload(request, **extra):
+    ids = _get_compare_ids(request)
+    payload = {'status': 'success', 'ids': ids, 'count': len(ids), 'max': COMPARE_MAX}
+    payload.update(extra)
+    return payload
+
+
+def _kost_exists(kost_id):
+    try:
+        if Kost.objects.filter(id=kost_id).exists():
+            return True
+    except (ValueError, TypeError):
+        pass  # ID bukan angka: mungkin data contoh (mock)
+    try:
+        return bool(get_kost_by_id(kost_id))  # data contoh (mock) saat database kosong
+    except Exception:
+        return False
+
+
+def _kost_name(kost_id):
+    try:
+        name = Kost.objects.filter(id=kost_id).values_list('name', flat=True).first()
+    except (ValueError, TypeError):
+        name = None
+    if name:
+        return name
+    try:
+        mock = get_kost_by_id(kost_id)
+        return (mock or {}).get('name') or 'Kost'
+    except Exception:
+        return 'Kost'
+
+
+def _pct(value):
+    try:
+        return int(round(float(value)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _store_topsis_results(request, results, campus_id):
+    """Simpan skor TOPSIS pencarian yang sedang aktif (menimpa hasil sebelumnya di sesi ini)."""
+    items = {}
+    for rank, item in enumerate(list(results)[:TOPSIS_SESSION_LIMIT], start=1):
+        scores = item.get('scores') if isinstance(item.get('scores'), dict) else {}
+        items[str(item['kost'].id)] = {
+            'score': _pct(float(item['score']) * 100),  # skor TOPSIS bernilai 0 sampai 1
+            'rank': rank,
+            'harga': _pct(scores.get('harga')),
+            'jarak': _pct(scores.get('jarak')),
+            'fasilitas': _pct(scores.get('fasilitas')),
+        }
+    request.session[TOPSIS_SESSION_KEY] = {
+        'computed_at': timezone.now().isoformat(),
+        'campus': str(campus_id),
+        'total': len(results),
+        'items': items,
+    }
+    request.session.modified = True
+
+
+def _load_topsis_results(request):
+    """Hasil TOPSIS sesi ini, atau None kalau belum ada pencarian yang selesai dihitung."""
+    data = request.session.get(TOPSIS_SESSION_KEY)
+    if not isinstance(data, dict) or not isinstance(data.get('items'), dict) or not data['items']:
+        return None
+    return data
+
+
+def _facility_items(ids):
+    """[{'id': 3, 'name': 'AC'}] sesuai urutan ids; fasilitas yang sudah dihapus dilewati."""
+    wanted = [int(i) for i in _digits_only(ids)]
+    if not wanted:
+        return []
+    by_id = Facility.objects.in_bulk(wanted)
+    return [{'id': i, 'name': by_id[i].name} for i in wanted if i in by_id]
+
+
+def _remember_facility_filter(request, facility_ids):
+    ids = _digits_only(facility_ids)
+    if not ids:
+        return  # pilihan kosong tidak menimpa pilihan sebelumnya
+    request.session[FACILITY_HISTORY_SESSION_KEY] = {
+        'ids': ids,
+        'saved_at': timezone.now().isoformat(),
+    }
+    request.session.modified = True
+
+
+def _resolve_facility_filter(request):
+    """
+    Fasilitas yang dibandingkan, berurutan dari yang paling relevan:
+      1. 'current'  : pilihan di pencarian yang sedang berjalan (search_prefs)
+      2. 'previous' : pilihan terakhir di sesi ini, lalu pencarian terakhir di tabel History
+      3. 'none'     : belum pernah memilih (template memakai fasilitas kost yang dibandingkan)
+    """
+    prefs = request.session.get('search_prefs') or {}
+    items = _facility_items(prefs.get('facilities'))
+    if items:
+        return {'source': 'current', 'items': items}
+
+    remembered = request.session.get(FACILITY_HISTORY_SESSION_KEY)
+    items = _facility_items(remembered.get('ids') if isinstance(remembered, dict) else None)
+    if items:
+        return {'source': 'previous', 'items': items}
+
+    for entry in History.objects.filter(user=request.user).order_by('-id')[:20]:
+        items = _facility_items(entry.facility if isinstance(entry.facility, list) else None)
+        if items:
+            return {'source': 'previous', 'items': items}
+
+    return {'source': 'none', 'items': []}
+
 
 def login_view(request):
-    """Login page with role-aware redirection."""
+    next_url = _safe_next_url(request)
+
     if request.user.is_authenticated:
-        profile = getattr(request.user, 'profile', None)
-        if profile and profile.is_owner:
-            return redirect('owner_dashboard')
-        return redirect('home')
+        return redirect(next_url or _role_home_url(request.user))
 
     error = None
     if request.method == 'POST':
-        form = StudentLoginForm(request.POST)
+        form = StudentLoginForm(request.POST, request=request)
         if form.is_valid():
             user = form.cleaned_data['user']
             login(request, user)
-            detail = getattr(user, 'profile', None)
-            if not detail:
-                first_univ = University.objects.first()
-                detail, _ = UserDetail.objects.get_or_create(
-                    user=user,
-                    defaults={'nim': user.username, 'university': first_univ}
-                )
+            request.session['user'] = _build_session_user(user)
 
-            request.session['user'] = {
-                'name': user.get_full_name() or user.username,
-                'nim': detail.nim if detail and detail.nim else user.username,
-                'email': user.email,
-                'campus': detail.university.name if detail and detail.university else 'UKRIDA',
-                'faculty': detail.faculty.name if detail and detail.faculty else '',
-                'study_program': detail.study_program.name if detail and detail.study_program else '',
-                'avatar_url': detail.avatar_url if detail else None,
-                'phone': detail.phone_number if detail else '',
-                'role': detail.role if detail else 'mahasiswa',
-            }
+            # "Ingat sesi login saya": sesi panjang jika dicentang, selain itu berakhir saat browser ditutup
+            request.session.set_expiry(REMEMBER_ME_SECONDS if form.cleaned_data.get('remember') else 0)
             request.session.modified = True
 
-            # Redirect based on user role
-            if detail and detail.is_owner:
-                messages.success(request, f"Selamat datang kembali di Dashboard Pemilik, {user.first_name or user.username}!")
-                return redirect('owner_dashboard')
-            elif user.is_staff or (detail and detail.is_admin_role):
-                messages.success(request, f"Selamat datang di Portal Administrasi U-Kost, {user.username}!")
-                return redirect('admin_moderasi_list')
+            if _is_owner(user):
+                messages.success(request, f'Selamat datang kembali di Dashboard Pemilik, {user.first_name or user.nim}!')
+            elif _is_admin_role(user):
+                messages.success(request, f'Selamat datang di Portal Administrasi U-Kost, {user.nim}!')
 
-            return redirect('home')
-        else:
-            errors = form.non_field_errors()
-            if errors:
-                error = errors[0]
-            else:
-                error = 'NIM, Kampus, atau Kata Sandi yang dimasukkan tidak sesuai.'
+            return redirect(next_url or _role_home_url(user))
+
+        error = _first_form_error(form) or 'NIM, kampus, atau kata sandi yang dimasukkan tidak sesuai.'
     else:
-        form = StudentLoginForm()
+        form = StudentLoginForm(request=request)
 
-    return render(request, 'auth/login.html', {'form': form, 'error': error})
+    return render(request, 'auth/login.html', {'form': form, 'error': error, 'next': next_url})
 
 
 def register_view(request):
-    """Registration page supporting Mahasiswa and Pemilik Kost."""
-    reg_role = request.GET.get('role', 'mahasiswa')
+    # Tab aktif: ?role=pemilik membuka tab pemilik kost, selain itu mahasiswa
+    reg_role = 'pemilik' if request.GET.get('role') == 'pemilik' else 'mahasiswa'
 
     if request.user.is_authenticated:
-        profile = getattr(request.user, 'profile', None)
-        if profile and profile.is_owner:
+        if _is_owner(request.user):
             return redirect('owner_dashboard')
         if reg_role == 'pemilik':
-            # Jika mahasiswa yang sedang login ingin mendaftar sebagai pemilik, logout sesi terlebih dahulu
+            # Pengguna yang sedang masuk ingin mendaftar sebagai pemilik: akhiri sesi lalu buka tab pemilik
             logout(request)
-            request.session.flush()
-            return redirect('/register/?role=pemilik')
-        return redirect('home')
+            return redirect(f"{reverse('register')}?role=pemilik")
+        return redirect(_role_home_url(request.user))
 
     student_form = StudentRegisterForm()
     owner_form = OwnerRegisterForm()
 
     if request.method == 'POST':
-        action_role = request.POST.get('register_role', 'mahasiswa')
-        if action_role == 'pemilik':
+        reg_role = 'pemilik' if request.POST.get('register_role') == 'pemilik' else 'mahasiswa'
+
+        if reg_role == 'pemilik':
             owner_form = OwnerRegisterForm(request.POST)
-            if owner_form.is_valid():
-                try:
-                    owner_user = owner_form.save()
-                    messages.success(request, 'Registrasi Akun Pemilik Berhasil! Silakan masuk untuk mulai menambahkan listing kost Anda.')
-                    return redirect('login')
-                except Exception as e:
-                    messages.error(request, f'Terjadi kendala saat pendaftaran: {str(e)}')
-            else:
-                for field, errors in owner_form.errors.items():
-                    for error in errors:
-                        messages.error(request, error)
-            reg_role = 'pemilik'
+            active_form = owner_form
+            success_message = 'Registrasi akun pemilik berhasil! Silakan masuk untuk mulai menambahkan listing kost Anda.'
         else:
             student_form = StudentRegisterForm(request.POST)
-            if student_form.is_valid():
-                try:
-                    user = student_form.save()
-                    messages.success(
-                        request, 'Registrasi Berhasil! Akun mahasiswa Anda telah dibuat. Silakan masuk.'
-                    )
-                    return redirect('login')
-                except Exception as e:
-                    messages.error(request, f'Terjadi kendala saat pendaftaran: {str(e)}')
+            active_form = student_form
+            success_message = 'Registrasi berhasil! Akun mahasiswa Anda telah dibuat. Silakan masuk.'
+
+        if active_form.is_valid():
+            try:
+                active_form.save()
+            except IntegrityError:
+                # Dua pendaftaran dengan NIM/ID atau email sama pada saat bersamaan
+                messages.error(request, 'NIM/username atau email ini baru saja didaftarkan. Gunakan data lain atau masuk.')
+            except Exception:
+                logger.exception('Registrasi gagal (%s)', reg_role)
+                messages.error(request, 'Terjadi kendala saat pendaftaran. Silakan coba lagi beberapa saat lagi.')
             else:
-                for field, errors in student_form.errors.items():
-                    for error in errors:
-                        messages.error(request, error)
-            reg_role = 'mahasiswa'
+                messages.success(request, success_message)
+                return redirect('login')
+        else:
+            _flash_form_errors(request, active_form)
 
     return render(request, 'auth/register.html', {
         'form': student_form,
@@ -149,23 +385,24 @@ def register_view(request):
         'reg_role': reg_role,
     })
 
-@login_required
+
+@require_http_methods(['GET', 'POST'])
 def logout_view(request):
-    """Logout and clear session."""
-    logout(request)
-    request.session.flush()
-    messages.info(request, 'Anda telah berhasil keluar dari akun U Kost. Silakan masuk kembali.')
+    # Tanpa @login_required: sesi yang sudah habis tidak boleh memantulkan ke /login/?next=/logout/
+    was_authenticated = request.user.is_authenticated
+    logout(request)  # flush sesi: compare_ids, topsis_results, search_prefs, dan facility_history ikut bersih
+    if was_authenticated:
+        messages.info(request, 'Anda telah berhasil keluar dari akun U Kost. Silakan masuk kembali.')
     return redirect('login')
+
 
 @login_required
 def home_view(request):
-    """Landing page / Homepage with editorial real-estate style & verified listings."""
-    verified_kosts = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).prefetch_related('kost_facilities__facility').order_by('-rating')[:8]
+    verified_kosts = Kost.objects.prefetch_related('kost_facilities__facility').order_by('id')[:8]
     campuses = University.objects.all()
     preview_kost = get_kost_for_landing()
-
-    total_kost_count = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).count()
-    total_room_count = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).aggregate(total=Sum('room_available'))['total'] or 0
+    total_kost_count = Kost.objects.count()
+    total_room_count = total_kost_count
 
     context = {
         'preview_kost': preview_kost,
@@ -173,9 +410,10 @@ def home_view(request):
         'campuses': campuses,
         'total_kost_count': total_kost_count,
         'total_room_count': total_room_count,
-        'user': request.session.get('user', {}),
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'home/index.html', context)
+
 
 @login_required
 def cari_kost_view(request):
@@ -183,12 +421,13 @@ def cari_kost_view(request):
         request.session['search_prefs'] = {
             'campus': request.POST.get('campus'),
             'room_type': request.POST.get('room_type', 'Semua'),
-            'max_price': request.POST.get('max_price'),
+            'min_price': request.POST.get('min_price'),
             'max_distance': request.POST.get('max_distance'),
         }
         return redirect('fasilitas')
     campuses = University.objects.all()
     return render(request, 'search/preference.html', {'campus_data': campuses, 'step': 1})
+
 
 @login_required
 def fasilitas_view(request):
@@ -198,17 +437,22 @@ def fasilitas_view(request):
             return redirect('cari_kost')
         prefs['facilities'] = request.POST.getlist('facilities')
         request.session['search_prefs'] = prefs
+        _remember_facility_filter(request, prefs['facilities'])
         return redirect('prioritas')
+
     facilities = Facility.objects.all()
-    facilities_pribadi = Facility.objects.filter(category=Facility.Category.PRIBADI)
-    facilities_umum = Facility.objects.filter(category=Facility.Category.UMUM)
+    facilities_pribadi = Facility.objects.filter(facility_type=Facility.FacilityType.KAMAR)
+    facilities_umum = Facility.objects.filter(facility_type=Facility.FacilityType.UMUM)
+    facilities_keamanan = Facility.objects.filter(facility_type=Facility.FacilityType.KEAMANAN)
     context = {
         'facilities': facilities,
         'facilities_pribadi': facilities_pribadi,
         'facilities_umum': facilities_umum,
+        'facilities_keamanan': facilities_keamanan,
         'step': 2,
     }
     return render(request, 'search/fasilitas.html', context)
+
 
 @login_required
 def prioritas_view(request):
@@ -228,13 +472,37 @@ def prioritas_view(request):
             user=request.user,
             university_id=prefs.get('campus'),
             gender=prefs.get('room_type', 'Semua'),
-            budget_limit=int(prefs.get('max_price') or 0),
+            budget_limit=int(prefs.get('min_price') or 0),
             radius_limit=int(float(prefs.get('max_distance') or 0)),
             facility=prefs.get('facilities', []),
             criteria_weight=priorities,
         )
         return redirect('rekomendasi')
     return render(request, 'search/prioritas.html', {'criteria': PRIORITY_CRITERIA, 'step': 3})
+
+
+def format_recommendation(topsis_items):
+    output = []
+    for item in topsis_items:
+        kost_obj = item['kost']
+        output.append({
+            'id': kost_obj.id,
+            'name': kost_obj.name,
+            'price': kost_obj.price,
+            'score': item['score'],
+            'rank': item['rank'],
+            'scores': item['scores'],
+            'price_display': item['price_display'],
+            'distance': item['distance'],
+            'room_type': kost_obj.gender_type,
+            'kost': {
+                'id': kost_obj.id,
+                'name': kost_obj.name,
+                'address_details': kost_obj.address_details,
+            },
+        })
+    return output
+
 
 @login_required
 def rekomendasi_view(request):
@@ -245,9 +513,10 @@ def rekomendasi_view(request):
     campus_id = prefs.get('campus', '1')
     campus = University.objects.filter(id=campus_id).first() or University.objects.first()
     room_type = prefs.get('room_type', 'Semua')
-    max_price = prefs.get('max_price')
+    min_price = prefs.get('min_price')
     max_distance = prefs.get('max_distance')
     mandatory = [int(f) for f in prefs.get('facilities', []) if str(f).isdigit()]
+
     user_priorities = {
         crit['id']: int(prefs.get('priorities', {}).get(crit['id'], 3))
         for crit in PRIORITY_CRITERIA
@@ -256,64 +525,80 @@ def rekomendasi_view(request):
     filtered_kosts = apply_hard_filters(
         campus_id=campus_id,
         room_type=room_type,
-        max_price=max_price,
+        min_price=min_price,
         max_distance=max_distance,
         mandatory_facilities=mandatory,
     )
 
     is_fallback = False
-    fallback_reason = ""
+    fallback_reason = ''
 
-    # Graceful Fallback 1: If strict facility requirements yielded 0 results, relax mandatory facilities
     if not filtered_kosts.exists() and mandatory:
         filtered_kosts = apply_hard_filters(
             campus_id=campus_id,
             room_type=room_type,
-            max_price=max_price,
+            min_price=min_price,
             max_distance=max_distance,
             mandatory_facilities=[],
         )
         is_fallback = True
-        fallback_reason = "Kriteria fasilitas wajib telah dilonggarkan agar sistem SPK dapat menghitung alternatif hunian terbaik untuk Anda."
+        fallback_reason = 'Kriteria fasilitas wajib telah dilonggarkan agar sistem SPK dapat menghitung alternatif hunian terbaik untuk Anda.'
 
-    # Graceful Fallback 2: If still 0 results, relax price & distance to approved kosts
     if not filtered_kosts.exists():
-        qs = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI)
-        if room_type and room_type != 'Semua' and room_type != 'Campur/Bebas':
+        qs = Kost.objects.all()
+        if room_type and room_type not in ('Semua', 'Campur/Bebas'):
             room_qs = qs.filter(gender_type=room_type)
             if room_qs.exists():
                 qs = room_qs
         filtered_kosts = qs
         is_fallback = True
-        fallback_reason = "Rentang jarak & anggaran disesuaikan secara dinamis agar seluruh pilihan kost berkualitas di sekitar UKRIDA tetap dapat diperingkatkan."
+        fallback_reason = 'Rentang jarak & anggaran disesuaikan secara dinamis agar seluruh pilihan kost berkualitas di sekitar UKRIDA tetap dapat diperingkatkan.'
 
     results = calculate_topsis(
         kost=filtered_kosts,
         user_priorities=user_priorities,
         univ_id=campus_id,
+        selected_facility_ids=mandatory,
     )
+
+    # Tandai kost yang sudah masuk favorit agar ikon hati langsung benar saat halaman dibuka
+    fav_ids = set(Favorite.objects.filter(user=request.user).values_list('kost_id', flat=True))
+    for item in results:
+        item['is_favorite'] = item['kost'].id in fav_ids
+
+    # Skor TOPSIS sesi aktif: dibaca halaman Bandingkan dari request.session
+    _store_topsis_results(request, results, campus_id)
 
     selected_fac_names = list(Facility.objects.filter(id__in=mandatory).values_list('name', flat=True))
 
     context = {
         'campus': campus,
         'prefs': prefs,
-        'recommended': results[:5],
+        'recommended': results[:RECOMMENDATION_LIMIT],
         'all_kost': results,
         'is_fallback': is_fallback,
         'fallback_reason': fallback_reason,
         'selected_facilities_names': selected_fac_names,
         'selected_facilities_count': len(selected_fac_names),
-        'user': request.session.get('user', {}),
+        'compare_state': _compare_state(request),
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'recommendation/result.html', context)
 
+
+def _kost_rating_field():
+    """Nama field rating di model Kost, atau None kalau rating bukan field database."""
+    names = {f.name for f in Kost._meta.get_fields()}
+    for candidate in ('rating', 'avg_rating'):
+        if candidate in names:
+            return candidate
+    return None
+
+
 @login_required
 def browse_kost_view(request):
-    """
-    Halaman eksplorasi & pencarian kost menyeluruh dengan filter interaktif:
-    Harga, Jarak, Tipe Hunian, Fasilitas Pribadi & Umum, Sorting, dan Mode Tampilan (Grid / List).
-    """
+    KOST_PER_PAGE = 24
+
     search_q = request.GET.get('q', '').strip()
     campus_id = request.GET.get('campus', '')
     room_type = request.GET.get('room_type', 'Semua')
@@ -321,17 +606,17 @@ def browse_kost_view(request):
     max_price = request.GET.get('max_price')
     max_distance = request.GET.get('max_distance')
     selected_facilities = request.GET.getlist('facility')
-    sort_by = request.GET.get('sort', 'score_desc')
+    sort_by = request.GET.get('sort', 'price_asc')
     view_mode = request.GET.get('view', 'grid')
 
-    qs = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).prefetch_related('kost_facilities__facility')
+    qs = Kost.objects.prefetch_related('kost_facilities__facility')
 
+    # ---- Filter ----
     if search_q:
         qs = qs.filter(
-            Q(name__icontains=search_q) |
-            Q(location__icontains=search_q) |
-            Q(address_details__icontains=search_q) |
-            Q(district__icontains=search_q)
+            Q(name__icontains=search_q)
+            | Q(location__icontains=search_q)
+            | Q(address_details__icontains=search_q)
         )
 
     if room_type and room_type != 'Semua':
@@ -350,40 +635,48 @@ def browse_kost_view(request):
         else:
             qs = qs.filter(distance_to_campus_1__lte=dist_m)
 
-    if selected_facilities:
-        for fac_id in selected_facilities:
-            if str(fac_id).isdigit():
-                qs = qs.filter(kost_facilities__facility_id=int(fac_id))
+    # Setiap fasilitas yang dicentang wajib dimiliki kost (logika AND)
+    for fac_id in selected_facilities:
+        if str(fac_id).isdigit():
+            qs = qs.filter(kost_facilities__facility_id=int(fac_id))
 
-    # Sorting
-    if sort_by == 'price_asc':
-        qs = qs.order_by('price')
-    elif sort_by == 'price_desc':
-        qs = qs.order_by('-price')
+    # ---- Urutan (selalu ada tie-breaker 'id' agar paginasi stabil) ----
+    distance_field = 'distance_to_campus_2' if str(campus_id) == '2' else 'distance_to_campus_1'
+    rating_field = _kost_rating_field()
+
+    if sort_by == 'price_desc':
+        qs = qs.order_by('-price', 'id')
     elif sort_by == 'distance_asc':
-        if str(campus_id) == '2':
-            qs = qs.order_by('distance_to_campus_2')
-        else:
-            qs = qs.order_by('distance_to_campus_1')
-    elif sort_by == 'rating_desc':
-        qs = qs.order_by('-rating')
+        qs = qs.order_by(distance_field, 'price', 'id')
+    elif sort_by == 'rating_desc' and rating_field:
+        qs = qs.order_by(f'-{rating_field}', 'price', 'id')
     else:
-        qs = qs.order_by('-rating', 'price')
+        qs = qs.order_by('price', 'id')
 
-    kosts = qs.distinct()
+    # ---- Paginasi: dibuat SETELAH semua filter diterapkan ----
+    kosts_qs = qs.distinct()
+    paginator = Paginator(kosts_qs, KOST_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    page_range = list(paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1))
+
+    # Semua parameter aktif (filter, urutan, tampilan) tanpa 'page', dipakai link paginasi
+    params = request.GET.copy()
+    params.pop('page', None)
+    query_string = params.urlencode()
 
     campuses = University.objects.all()
-    facilities_pribadi = Facility.objects.filter(category=Facility.Category.PRIBADI)
-    facilities_umum = Facility.objects.filter(category=Facility.Category.UMUM)
+    facilities_pribadi = Facility.objects.filter(facility_type=Facility.FacilityType.KAMAR)
+    facilities_umum = Facility.objects.filter(facility_type=Facility.FacilityType.UMUM)
+    facilities_keamanan = Facility.objects.filter(facility_type=Facility.FacilityType.KEAMANAN)
 
-    # Get user's favorites IDs
-    user_fav_ids = set()
-    if request.user.is_authenticated:
-        user_fav_ids = set(Favorite.objects.filter(user=request.user).values_list('kost_id', flat=True))
+    user_fav_ids = set(Favorite.objects.filter(user=request.user).values_list('kost_id', flat=True))
 
     context = {
-        'kosts': kosts,
-        'total_count': kosts.count(),
+        'kosts': page_obj,
+        'page_obj': page_obj,
+        'page_range': page_range,
+        'query_string': query_string,
+        'total_count': paginator.count,
         'search_q': search_q,
         'campus_id': campus_id,
         'room_type': room_type,
@@ -396,24 +689,21 @@ def browse_kost_view(request):
         'campuses': campuses,
         'facilities_pribadi': facilities_pribadi,
         'facilities_umum': facilities_umum,
+        'facilities_keamanan': facilities_keamanan,
         'user_fav_ids': user_fav_ids,
-        'user': request.session.get('user', {}),
+        'compare_state': _compare_state(request),
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'search/browse.html', context)
 
+
 @login_required
 def detail_kost_view(request, kost_id):
-    """Detail page for a specific kost with rich database data & fallback."""
-    # 1. First attempt to find in real database
-    db_kost = Kost.objects.prefetch_related('kost_facilities__facility', 'photos', 'owner').filter(id=kost_id).first()
+    db_kost = Kost.objects.prefetch_related('kost_facilities__facility', 'owner').filter(id=kost_id).first()
 
     if db_kost:
-        all_active = list(Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).order_by('id'))
-        current_index = None
-        for i, k in enumerate(all_active):
-            if k.id == db_kost.id:
-                current_index = i
-                break
+        all_active = list(Kost.objects.order_by('id'))
+        current_index = next((i for i, k in enumerate(all_active) if k.id == db_kost.id), None)
 
         prev_kost = all_active[current_index - 1] if current_index and current_index > 0 else None
         next_kost = all_active[current_index + 1] if current_index is not None and current_index < len(all_active) - 1 else None
@@ -428,25 +718,21 @@ def detail_kost_view(request, kost_id):
             'similar_kost': similar_kost,
             'is_favorite': is_favorite,
             'total_kost': len(all_active),
-            'user': request.session.get('user', {}),
+            'compare_state': _compare_state(request),
+            'user': request.session.get('user', _build_session_user(request.user)),
         }
         return render(request, 'kost/detail.html', context)
 
-    # 2. Fallback to mock data (for legacy int IDs or test cases)
     kost = get_kost_by_id(kost_id)
     if not kost:
         return redirect('rekomendasi')
 
     all_kost = get_recommended_kost(8)
-    current_index = None
-    for i, k in enumerate(all_kost):
-        if k['id'] == kost_id:
-            current_index = i
-            break
+    current_index = next((i for i, k in enumerate(all_kost) if str(k.get('id')) == str(kost_id)), None)
 
     prev_kost = all_kost[current_index - 1] if current_index and current_index > 0 else None
     next_kost = all_kost[current_index + 1] if current_index is not None and current_index < len(all_kost) - 1 else None
-    similar = [k for k in all_kost if k['id'] != kost_id][:3]
+    similar = [k for k in all_kost if str(k.get('id')) != str(kost_id)][:3]
 
     context = {
         'kost': kost,
@@ -455,35 +741,48 @@ def detail_kost_view(request, kost_id):
         'next_kost': next_kost,
         'similar_kost': similar,
         'total_kost': len(MOCK_KOST_DATA),
-        'user': request.session.get('user', {}),
+        'compare_state': _compare_state(request),
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'kost/detail.html', context)
 
+
+def _kost_image_url(kost_obj):
+    getter = getattr(kost_obj, 'get_display_image', None)
+    try:
+        value = getter() if callable(getter) else getter
+    except Exception:
+        value = ''
+    return str(value) if value else ''
+
+
 @login_required
 def bandingkan_view(request):
-    """Comparison page with real database data & compatibility."""
-    db_kosts = Kost.objects.filter(status=Kost.KostStatus.DISETUJUI).prefetch_related('kost_facilities__facility')
-    
+    rating_field = _kost_rating_field()
+    db_kosts = Kost.objects.prefetch_related('kost_facilities__facility')
+
     kost_list_json = []
     for k in db_kosts:
-        fac_names = [kf.facility.name for kf in k.kost_facilities.all()]
+        facilities = [kf.facility for kf in k.kost_facilities.all()]
+        fac_names = [f.name for f in facilities]
         fac_lower = [f.lower() for f in fac_names]
+        rating = getattr(k, rating_field, None) if rating_field else None
         kost_list_json.append({
-            'id': k.id,
+            'id': str(k.id),
             'name': k.name,
-            'price': k.price,
-            'price_display': k.formatted_price,
-            'deposit_display': k.formatted_deposit,
-            'distance': round(k.distance_to_campus_1 / 1000.0, 1),
-            'distance_campus_1': round(k.distance_to_campus_1 / 1000.0, 1),
-            'distance_campus_2': round(k.distance_to_campus_2 / 1000.0, 1),
-            'rating': k.rating,
+            'price': int(k.price or 0),
+            'price_display': f"Rp{int(k.price or 0):,}".replace(',', '.'),
+            'deposit_display': 'Ada Deposit' if k.deposit else 'Tanpa Deposit',
+            'distance': round((k.distance_to_campus_1 or 0) / 1000.0, 1),
+            'distance_campus_1': round((k.distance_to_campus_1 or 0) / 1000.0, 1),
+            'distance_campus_2': round((k.distance_to_campus_2 or 0) / 1000.0, 1),
+            'rating': float(rating) if rating is not None else None,
             'room_type': k.gender_type,
             'room_size': k.room_size,
-            'availability': k.room_available,
+            'availability': 0 if k.waiting_list else 1,
             'facilities': fac_names,
-            'score': int(k.rating * 20),
-            'image': k.get_display_image,
+            'facility_ids': [f.id for f in facilities],
+            'image': _kost_image_url(k),
             'wifi': any('wifi' in f for f in fac_lower),
             'wifi_speed': '50 Mbps',
             'bathroom': any('kamar mandi' in f for f in fac_lower),
@@ -493,101 +792,179 @@ def bandingkan_view(request):
             'parking': any('parkir' in f for f in fac_lower),
             'kitchen': any('dapur' in f for f in fac_lower),
             'laundry': any('laundry' in f for f in fac_lower),
-            'electricity_included': any('listrik' in f for f in fac_lower),
+            'electricity_included': k.electricity_type == Kost.ElectricityType.TERMASUK_LISTRIK,
             'access_24h': any('akses 24' in f for f in fac_lower),
             'address': k.address_details or k.location,
         })
 
     if not kost_list_json:
         all_kost = get_all_kost()
-        kost_list_json = [{
-            'id': k['id'],
-            'name': k['name'],
-            'price': k['price'],
-            'price_display': k['price_display'],
-            'distance': k['distance'],
-            'rating': k['rating'],
-            'room_type': k['room_type'],
-            'room_size': k['room_size'],
-            'facilities': k['facilities'],
-            'score': k['score'],
-            'scores': k['scores'],
-            'wifi': k['wifi'],
-            'wifi_speed': k.get('wifi_speed', '-'),
-            'bathroom': k['bathroom'],
-            'ac': k['ac'],
-            'security': k['security'],
-            'cctv': k['cctv'],
-            'parking': k['parking'],
-            'kitchen': k['kitchen'],
-            'laundry': k['laundry'],
-            'electricity_included': k['electricity_included'],
-            'access_24h': k['access_24h'],
-            'address': k['address'],
-            'availability': k['availability'],
-        } for k in all_kost]
+        kost_list_json = [
+            {
+                'id': str(k['id']),
+                'name': k['name'],
+                'price': k['price'],
+                'price_display': k['price_display'],
+                'distance': k['distance'],
+                'rating': k['rating'],
+                'room_type': k['room_type'],
+                'room_size': k['room_size'],
+                'facilities': k['facilities'],
+                'wifi': k['wifi'],
+                'wifi_speed': k.get('wifi_speed', '-'),
+                'bathroom': k['bathroom'],
+                'ac': k['ac'],
+                'security': k['security'],
+                'cctv': k['cctv'],
+                'parking': k['parking'],
+                'kitchen': k['kitchen'],
+                'laundry': k['laundry'],
+                'electricity_included': k['electricity_included'],
+                'access_24h': k['access_24h'],
+                'address': k['address'],
+                'availability': k['availability'],
+            }
+            for k in all_kost
+        ]
 
+    # Buang ID di daftar bandingkan yang kost-nya sudah tidak ada
+    valid_ids = {k['id'] for k in kost_list_json}
+    stored_ids = _get_compare_ids(request)
+    compare_ids = [i for i in stored_ids if i in valid_ids]
+    if compare_ids != stored_ids:
+        _set_compare_ids(request, compare_ids)
+
+    # Skor SPK hanya dari pencarian aktif di sesi ini; tanpa pencarian, bagian skor disembunyikan template
+    topsis = _load_topsis_results(request)
+    prefs = request.session.get('search_prefs') or {}
+
+    page_state = {
+        'compareIds': compare_ids,
+        'compareMax': COMPARE_MAX,
+        'spk': {
+            'active': bool(topsis),
+            'items': topsis['items'] if topsis else {},
+            'computedAt': topsis.get('computed_at') if topsis else None,
+        },
+        'facilityFilter': _resolve_facility_filter(request),
+        'defaultFacilities': [
+            {'id': f.id, 'name': f.name} for f in Facility.objects.order_by('id')[:12]
+        ],
+        'prefs': {
+            'campus': '2' if str(prefs.get('campus')) == '2' else '1',
+            'budget': _to_int(prefs.get('min_price')),
+            'maxDistance': _to_int(prefs.get('max_distance')),
+        },
+    }
+
+    dumped_json = json.dumps(kost_list_json)
     context = {
         'all_kost': kost_list_json,
-        'all_kost_json': json.dumps(kost_list_json),
-        'user': request.session.get('user', {}),
+        'all_kosts': kost_list_json,
+        'all_kost_json': dumped_json,
+        'all_kosts_json': dumped_json,
+        'compare_page_state': page_state,
+        'compare_state': {'ids': compare_ids, 'max': COMPARE_MAX},
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'comparison/index.html', context)
 
+
 @login_required
-@require_http_methods(["POST"])
+@require_http_methods(['GET'])
+def compare_state_api(request):
+    return JsonResponse(_compare_payload(request))
+
+
+@login_required
+@require_http_methods(['POST'])
+def compare_add_api(request, kost_id):
+    if not _kost_exists(kost_id):
+        return JsonResponse(
+            _compare_payload(request, status='error', message='Kost tidak ditemukan.'),
+            status=404,
+        )
+
+    ids = _get_compare_ids(request)
+    sid = str(kost_id)
+    if sid in ids:
+        return JsonResponse(_compare_payload(request, action='exists', message='Kost sudah ada di daftar bandingkan.'))
+
+    if len(ids) >= COMPARE_MAX:
+        return JsonResponse(
+            _compare_payload(
+                request,
+                status='full',
+                action='full',
+                message=f'Slot bandingkan penuh (maksimal {COMPARE_MAX} kost).',
+            ),
+            status=409,
+        )
+
+    ids.append(sid)
+    _set_compare_ids(request, ids)
+    return JsonResponse(_compare_payload(
+        request, action='added', message=f"'{_kost_name(kost_id)}' ditambahkan ke daftar bandingkan.",
+    ))
+
+
+@login_required
+@require_http_methods(['POST'])
+def compare_remove_api(request, kost_id):
+    sid = str(kost_id)
+    ids = [i for i in _get_compare_ids(request) if i != sid]
+    _set_compare_ids(request, ids)
+    return JsonResponse(_compare_payload(
+        request, action='removed', message=f"'{_kost_name(kost_id)}' dihapus dari daftar bandingkan.",
+    ))
+
+
+@login_required
+@require_http_methods(['POST'])
+def compare_clear_api(request):
+    _set_compare_ids(request, [])
+    return JsonResponse(_compare_payload(request, action='cleared', message='Daftar bandingkan dikosongkan.'))
+
+
+@login_required
+@require_http_methods(['POST'])
 def toggle_favorite_api(request, kost_id):
-    """Toggle favorite for a kost via AJAX or form."""
+    """Tambah atau hapus kost dari favorit milik user. Hasilnya tampil di Profil > Favorit."""
     kost = Kost.objects.filter(id=kost_id).first()
     if not kost:
         return JsonResponse({'status': 'error', 'message': 'Kost tidak ditemukan'}, status=404)
 
-    fav = Favorite.objects.filter(user=request.user, kost=kost).first()
-    if fav:
+    # get_or_create aman terhadap klik ganda: tidak melempar IntegrityError (unique user+kost).
+    fav, created = Favorite.objects.get_or_create(user=request.user, kost=kost)
+    if created:
+        is_fav = True
+        msg = f"Kost '{kost.name}' ditambahkan ke favorit."
+    else:
         fav.delete()
         is_fav = False
         msg = f"Kost '{kost.name}' dihapus dari favorit."
-    else:
-        Favorite.objects.create(user=request.user, kost=kost)
-        is_fav = True
-        msg = f"Kost '{kost.name}' ditambahkan ke favorit."
 
-    total_favs = Favorite.objects.filter(user=request.user).count()
     return JsonResponse({
         'status': 'success',
+        'kost_id': str(kost.id),
         'is_favorite': is_fav,
         'message': msg,
-        'total_favorites': total_favs,
+        'total_favorites': Favorite.objects.filter(user=request.user).count(),
     })
+
 
 @login_required
 def favorit_view(request):
-    """Redirect to profile page with favorites tab active."""
     return redirect('/profil/?tab=favorit')
+
 
 @login_required
 def riwayat_view(request):
-    """Redirect to profile page with history tab active."""
     return redirect('/profil/?tab=riwayat')
+
 
 @login_required
 def profile_view(request):
-    """Mahasiswa User Profile page."""
-    detail = getattr(request.user, 'profile', None)
-    if not detail:
-        first_univ = University.objects.first()
-        first_faculty = Faculty.objects.first()
-        first_prodi = StudyProgram.objects.first()
-        detail, _ = UserDetail.objects.get_or_create(
-            user=request.user,
-            defaults={
-                'nim': request.user.username,
-                'university': first_univ,
-                'faculty': first_faculty,
-                'study_program': first_prodi,
-            }
-        )
-
     tab = request.GET.get('tab', 'biodata')
     if tab not in ['biodata', 'edit', 'security', 'favorit', 'riwayat']:
         tab = 'biodata'
@@ -595,80 +972,15 @@ def profile_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # ----------------------------------------------------
-        # 1. Action: Upload / Update Foto Profil (Avatar)
-        # ----------------------------------------------------
-        if action == 'update_avatar':
-            avatar_file = request.FILES.get('avatar')
-            if not avatar_file:
-                messages.error(request, 'Silakan pilih berkas foto profil terlebih dahulu.')
-                return redirect('/profil/?tab=edit')
-
-            ext = avatar_file.name.split('.')[-1].lower() if '.' in avatar_file.name else ''
-            if ext not in ['jpg', 'jpeg', 'png', 'webp', 'gif']:
-                messages.error(request, 'Format foto tidak didukung. Harap unggah format JPG, JPEG, PNG, atau WebP.')
-                return redirect('/profil/?tab=edit')
-
-            if avatar_file.size > 2 * 1024 * 1024:
-                messages.error(request, 'Ukuran foto terlalu besar. Maksimum ukuran yang diizinkan adalah 2 MB.')
-                return redirect('/profil/?tab=edit')
-
-            if detail.avatar:
-                try:
-                    detail.avatar.delete(save=False)
-                except Exception:
-                    pass
-
-            detail.avatar = avatar_file
-            detail.save()
-            detail.refresh_from_db()
-
-            # Refresh user session
-            sess_user = request.session.get('user', {})
-            sess_user['avatar_url'] = detail.avatar_url
-            request.session['user'] = sess_user
-            request.session.modified = True
-
-            messages.success(request, 'Foto profil Anda berhasil diperbarui!')
-            return redirect('/profil/?tab=edit')
-
-        # ----------------------------------------------------
-        # 2. Action: Hapus / Reset Foto Profil ke Default
-        # ----------------------------------------------------
-        elif action == 'delete_avatar':
-            if detail.avatar:
-                try:
-                    detail.avatar.delete(save=False)
-                except Exception:
-                    pass
-                detail.avatar = None
-                detail.save()
-                detail.refresh_from_db()
-
-                sess_user = request.session.get('user', {})
-                sess_user['avatar_url'] = None
-                request.session['user'] = sess_user
-                request.session.modified = True
-
-                messages.success(request, 'Foto profil berhasil dihapus dan dikembalikan ke avatar default.')
-            else:
-                messages.info(request, 'Foto profil saat ini sudah menggunakan avatar default.')
-            return redirect('/profil/?tab=edit')
-
-        # ----------------------------------------------------
-        # 3. Action: Update Informasi Akun & Biodata
-        # ----------------------------------------------------
-        elif action == 'update_profile':
+        if action == 'update_profile':
             full_name = request.POST.get('full_name', '').strip()
-            username = request.POST.get('username', '').strip()
+            nim_input = request.POST.get('nim', '').strip()
             email = request.POST.get('email', '').strip()
             phone_number = request.POST.get('phone_number', '').strip()
-            bio = request.POST.get('bio', '').strip()
             univ_id = request.POST.get('university')
             faculty_id = request.POST.get('faculty')
             prodi_id = request.POST.get('study_program')
 
-            # Validasi Nama Lengkap
             if not full_name:
                 messages.error(request, 'Nama lengkap wajib diisi.')
                 return redirect('/profil/?tab=edit')
@@ -676,20 +988,12 @@ def profile_view(request):
                 messages.error(request, 'Nama lengkap terlalu pendek (minimal 2 karakter).')
                 return redirect('/profil/?tab=edit')
 
-            # Validasi Username
-            if username:
-                if len(username) < 3 or len(username) > 30:
-                    messages.error(request, 'Username harus terdiri dari 3 hingga 30 karakter.')
+            if nim_input:
+                if User.objects.filter(nim=nim_input).exclude(pk=request.user.pk).exists():
+                    messages.error(request, f'NIM "{nim_input}" sudah digunakan akun lain.')
                     return redirect('/profil/?tab=edit')
-                if not re.match(r'^[a-zA-Z0-9_.]+$', username):
-                    messages.error(request, 'Username hanya boleh berisi huruf, angka, garis bawah (_), atau titik.')
-                    return redirect('/profil/?tab=edit')
-                if User.objects.filter(username=username).exclude(pk=request.user.pk).exists():
-                    messages.error(request, f'Username "{username}" sudah digunakan akun lain. Silakan pilih username lain.')
-                    return redirect('/profil/?tab=edit')
-                request.user.username = username
+                request.user.nim = nim_input
 
-            # Validasi Email
             if not email:
                 messages.error(request, 'Alamat email wajib diisi.')
                 return redirect('/profil/?tab=edit')
@@ -700,79 +1004,37 @@ def profile_view(request):
                 messages.error(request, 'Alamat email ini sudah terdaftar pada akun lain.')
                 return redirect('/profil/?tab=edit')
 
-            # Validasi Nomor Telepon / HP
             if phone_number:
                 cleaned_phone = re.sub(r'[\s\-\(\)]', '', phone_number)
                 if not re.match(r'^\+?[0-9]{9,16}$', cleaned_phone):
                     messages.error(request, 'Format nomor telepon/WhatsApp tidak valid. Contoh: 08123456789 atau +628123456789.')
                     return redirect('/profil/?tab=edit')
-                detail.phone_number = phone_number
+                request.user.phone_number = phone_number
             else:
-                detail.phone_number = ''
+                request.user.phone_number = ''
 
-            # Validasi Bio
-            if len(bio) > 500:
-                messages.error(request, 'Bio tidak boleh lebih dari 500 karakter.')
-                return redirect('/profil/?tab=edit')
-            detail.bio = bio
-
-            # Simpan perubahan User (auth.User)
             parts = full_name.split(' ', 1)
             request.user.first_name = parts[0]
             request.user.last_name = parts[1] if len(parts) > 1 else ''
             request.user.email = email
-            request.user.save()
 
-            # Tangani upload foto jika diupload bersamaan di form ini
-            avatar_uploaded = False
-            if 'avatar' in request.FILES and request.FILES['avatar']:
-                av = request.FILES['avatar']
-                ext = av.name.split('.')[-1].lower() if '.' in av.name else ''
-                if ext in ['jpg', 'jpeg', 'png', 'webp', 'gif'] and av.size <= 2 * 1024 * 1024:
-                    if detail.avatar:
-                        try:
-                            detail.avatar.delete(save=False)
-                        except Exception:
-                            pass
-                    detail.avatar = av
-                    avatar_uploaded = True
-                elif av.size > 2 * 1024 * 1024:
-                    messages.warning(request, 'Ukuran foto melebihi 2 MB dan tidak ikut tersimpan.')
-
-            # Simpan akademik
             if univ_id:
-                detail.university_id = univ_id
+                request.user.university_id = univ_id
             if faculty_id:
-                detail.faculty_id = faculty_id
+                request.user.faculty_id = faculty_id
             if prodi_id:
-                detail.study_program_id = prodi_id
-            detail.save()
-            detail.refresh_from_db()
+                request.user.study_program_id = prodi_id
 
-            # Refresh Session
-            request.session['user'] = {
-                'name': request.user.get_full_name() or request.user.username,
-                'nim': detail.nim,
-                'email': request.user.email,
-                'campus': detail.university.name if detail.university else 'UKRIDA',
-                'faculty': detail.faculty.name if detail.faculty else '',
-                'study_program': detail.study_program.name if detail.study_program else '',
-                'avatar_url': detail.avatar_url,
-                'phone': detail.phone_number or '',
-                'bio': detail.bio or '',
-            }
+            request.user.save()
+            request.user.refresh_from_db()
+
+            request.session['user'] = _build_session_user(request.user)
             request.session.modified = True
 
-            if avatar_uploaded:
-                messages.success(request, 'Foto profil dan informasi akun Anda berhasil diperbarui!')
-            else:
-                messages.success(request, 'Informasi akun profil berhasil diperbarui!')
+            messages.success(request, 'Informasi akun profil berhasil diperbarui!')
             return redirect('/profil/?tab=edit')
 
-        # ----------------------------------------------------
-        # 4. Action: Ganti Kata Sandi (Password)
-        # ----------------------------------------------------
-        elif action == 'change_password':
+        if action == 'change_password':
             old_password = request.POST.get('old_password', '')
             new_password = request.POST.get('new_password', '')
             confirm_password = request.POST.get('confirm_password', '')
@@ -780,25 +1042,20 @@ def profile_view(request):
             if not old_password:
                 messages.error(request, 'Harap masukkan kata sandi saat ini.')
                 return redirect('/profil/?tab=security')
-
             if not request.user.check_password(old_password):
                 messages.error(request, 'Kata sandi saat ini yang Anda masukkan salah.')
                 return redirect('/profil/?tab=security')
-
             if len(new_password) < 8:
                 messages.error(request, 'Kata sandi baru minimal harus terdiri dari 8 karakter.')
                 return redirect('/profil/?tab=security')
-
             if old_password == new_password:
                 messages.error(request, 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.')
                 return redirect('/profil/?tab=security')
-
             has_letter = any(c.isalpha() for c in new_password)
             has_digit = any(c.isdigit() for c in new_password)
             if not (has_letter and has_digit):
                 messages.error(request, 'Kata sandi baru harus mengombinasikan huruf dan angka demi keamanan akun.')
                 return redirect('/profil/?tab=security')
-
             if new_password != confirm_password:
                 messages.error(request, 'Konfirmasi kata sandi baru tidak cocok dengan kata sandi baru.')
                 return redirect('/profil/?tab=security')
@@ -809,84 +1066,81 @@ def profile_view(request):
             messages.success(request, 'Kata sandi akun Anda berhasil diperbarui! Gunakan kata sandi baru untuk login berikutnya.')
             return redirect('/profil/?tab=security')
 
-        # ----------------------------------------------------
-        # 5. Action: Hapus Favorit
-        # ----------------------------------------------------
-        elif action == 'remove_favorite':
+        if action == 'remove_favorite':
             kost_id = request.POST.get('kost_id')
             Favorite.objects.filter(user=request.user, kost_id=kost_id).delete()
             messages.info(request, 'Kost berhasil dihapus dari daftar favorit.')
             return redirect('/profil/?tab=favorit')
 
-        # ----------------------------------------------------
-        # 6. Action: Bersihkan Riwayat Pencarian SPK
-        # ----------------------------------------------------
-        elif action == 'clear_history':
+        if action == 'clear_history':
             History.objects.filter(user=request.user).delete()
             messages.info(request, 'Riwayat pencarian berhasil dibersihkan.')
             return redirect('/profil/?tab=riwayat')
 
-    # Fetch user details
-    favorites = Favorite.objects.filter(user=request.user).select_related('kost').order_by('-time_added')
+    favorites = list(
+        Favorite.objects.filter(user=request.user)
+        .select_related('kost', 'kost__owner')
+        .order_by('-time_added')
+    )
+    for fav in favorites:
+        owner = fav.kost.owner
+        fav.wa_number = _wa_number(owner.phone_number) if owner else ''
     histories = History.objects.filter(user=request.user).select_related('university').order_by('-search_time')
     universities = University.objects.all()
     faculties = Faculty.objects.all()
     study_programs = StudyProgram.objects.all()
     all_kost = get_all_kost()
 
-    all_kost_json = json.dumps([{
-        'id': k['id'],
-        'name': k['name'],
-        'price': k['price'],
-        'price_display': k['price_display'],
-        'distance': k['distance'],
-        'rating': k['rating'],
-        'room_type': k['room_type'],
-        'facilities': k['facilities'],
-        'score': k['score'],
-        'address': k['address'],
-        'availability': k['availability'],
-        'owner_phone': k.get('owner_phone', ''),
-    } for k in all_kost])
+    all_kost_json = json.dumps([
+        {
+            'id': k['id'],
+            'name': k['name'],
+            'price': k['price'],
+            'price_display': k['price_display'],
+            'distance': k['distance'],
+            'rating': k['rating'],
+            'room_type': k['room_type'],
+            'facilities': k['facilities'],
+            'score': k['score'],
+            'address': k['address'],
+            'availability': k['availability'],
+            'owner_phone': k.get('owner_phone', ''),
+        }
+        for k in all_kost
+    ])
 
     history_list = []
     for h in histories:
-        crit_text = ', '.join([f"{k.capitalize()}: {v}" for k, v in (h.criteria_weight or {}).items()]) if h.criteria_weight else 'Prioritas Seimbang'
+        crit_text = ', '.join([f'{k.capitalize()}: {v}' for k, v in (h.criteria_weight or {}).items()]) if h.criteria_weight else 'Prioritas Seimbang'
         history_list.append({
             'id': h.id,
             'date': h.search_time.strftime('%d %B %Y'),
             'time': h.search_time.strftime('%H:%M WIB'),
             'campus': h.university.name if h.university else 'UKRIDA',
             'gender': h.gender or 'Semua',
-            'budget': f"Rp{h.budget_limit:,}".replace(',', '.') if h.budget_limit else 'Rp2.000.000',
-            'distance': f"{h.radius_limit / 1000:.1f} km" if h.radius_limit and h.radius_limit >= 1000 else f"{h.radius_limit or 3000} m",
+            'budget': f'Rp{h.budget_limit:,}'.replace(',', '.') if h.budget_limit else 'Rp2.000.000',
+            'distance': f'{h.radius_limit / 1000:.1f} km' if h.radius_limit and h.radius_limit >= 1000 else f'{h.radius_limit or 3000} m',
             'priority': crit_text,
             'results_count': 5,
         })
     if not history_list:
         history_list = MOCK_HISTORY
 
-    history_json = json.dumps(history_list)
-
     context = {
         'student': request.user,
-        'profile': detail,
+        'profile': request.user,
         'favorites': favorites,
         'histories': histories,
         'history_list': history_list,
         'all_kost': all_kost,
         'all_kost_json': all_kost_json,
-        'history_json': history_json,
-        'favorite_count': favorites.count(),
+        'history_json': json.dumps(history_list),
+        'favorite_count': len(favorites),
         'history_count': len(history_list),
         'universities': universities,
         'faculties': faculties,
         'study_programs': study_programs,
         'active_tab': tab,
-        'user': request.session.get('user', {
-            'name': request.user.get_full_name() or request.user.username,
-            'nim': detail.nim,
-            'avatar_url': detail.avatar_url,
-        }),
+        'user': request.session.get('user', _build_session_user(request.user)),
     }
     return render(request, 'profile/index.html', context)

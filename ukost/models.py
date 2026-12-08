@@ -1,7 +1,9 @@
 from django.conf import settings
+from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-# Create your models here.
+
 class University(models.Model):
     name = models.CharField(max_length=255)
     location = models.CharField(max_length=255)
@@ -13,83 +15,144 @@ class University(models.Model):
     def __str__(self):
         return self.name
 
+
 class Faculty(models.Model):
     name = models.CharField(max_length=255)
 
     class Meta:
-            verbose_name_plural = 'Faculties'
+        verbose_name_plural = 'Faculties'
 
     def __str__(self):
         return self.name
 
+
 class StudyProgram(models.Model):
-    faculty = models.ForeignKey(Faculty, on_delete=models.CASCADE, related_name="study_programs")
+    faculty = models.ForeignKey(Faculty, on_delete=models.CASCADE, related_name='study_programs')
     name = models.CharField(max_length=255)
 
     def __str__(self):
-        return f"{self.name} - {self.faculty.name}"
+        return f'{self.name} - {self.faculty.name}'
 
-class UserDetail(models.Model):
-    class UserRole(models.TextChoices):
-        MAHASISWA = 'mahasiswa', 'Mahasiswa / Pencari Kost'
-        PEMILIK = 'pemilik', 'Pemilik Kost'
-        ADMIN = 'admin', 'Admin Pengelola'
 
+class UserManager(BaseUserManager):
+    """
+    Manager untuk User tanpa field username.
+    Akun dibuat lewat `nim`: NIM untuk mahasiswa, atau ID/username unik untuk pemilik kost dan admin.
+    Manager bawaan Django mewajibkan `username`, sehingga create_user(nim=...) dan createsuperuser gagal.
+    """
+
+    def _create_user(self, nim, email, password, **extra_fields):
+        nim = (nim or '').strip()
+        if not nim:
+            raise ValueError('NIM / ID akun wajib diisi.')
+        user = self.model(nim=nim, email=self.normalize_email(email), **extra_fields)
+        user.set_password(password)  # password None menghasilkan password tidak dapat dipakai login
+        user.save(using=self._db)
+        return user
+
+    def create_user(self, nim, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', False)
+        extra_fields.setdefault('is_superuser', False)
+        return self._create_user(nim, email, password, **extra_fields)
+
+    def create_superuser(self, nim, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('role', 'admin')
+        if extra_fields.get('is_staff') is not True:
+            raise ValueError('Superuser harus memiliki is_staff=True.')
+        if extra_fields.get('is_superuser') is not True:
+            raise ValueError('Superuser harus memiliki is_superuser=True.')
+        return self._create_user(nim, email, password, **extra_fields)
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        MAHASISWA = 'mahasiswa', 'Mahasiswa'
+        OWNER_KOST = 'owner_kost', 'Owner Kost'
+        ADMIN = 'admin', 'Admin'
+
+    username = None
+    nim = models.CharField(max_length=50, unique=True)
     role = models.CharField(
         max_length=20,
-        choices=UserRole.choices,
-        default=UserRole.MAHASISWA,
-        verbose_name="Peran Akun"
+        choices=Role.choices,
+        default=Role.MAHASISWA,
     )
-    university = models.ForeignKey(University, on_delete=models.CASCADE, related_name="studying_at", blank=True, null=True)
-    faculty = models.ForeignKey(Faculty, on_delete=models.CASCADE, related_name="from_the_faculty", blank=True, null=True)
-    study_program = models.ForeignKey(StudyProgram, on_delete=models.CASCADE, related_name="from_the_study_program", blank=True, null=True)
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
-    nim = models.CharField(max_length=50, blank=True, null=True, verbose_name="NIM / ID Identitas")
-    phone_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="Nomor WhatsApp/HP")
-    bio = models.TextField(max_length=500, blank=True, null=True, verbose_name="Bio / Deskripsi Singkat")
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, verbose_name="Foto Profil")
+    university = models.ForeignKey(
+        University,
+        on_delete=models.SET_NULL,
+        related_name='users',
+        blank=True,
+        null=True,
+    )
+    faculty = models.ForeignKey(
+        Faculty,
+        on_delete=models.SET_NULL,
+        related_name='users',
+        blank=True,
+        null=True,
+    )
+    study_program = models.ForeignKey(
+        StudyProgram,
+        on_delete=models.SET_NULL,
+        related_name='users',
+        blank=True,
+        null=True,
+    )
+    phone_number = models.CharField(max_length=20, blank=True, null=True)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = 'nim'
+    REQUIRED_FIELDS = ['email', 'first_name', 'last_name']
 
     def __str__(self):
-        return f"{self.user.username} ({self.get_role_display()})"
+        return f'{self.nim} - {self.get_full_name() or self.role}'
 
+    # Penanda peran. Dipakai view, permissions.py, dan template (request.user.is_owner dst.)
     @property
     def is_owner(self):
-        return self.role == self.UserRole.PEMILIK
-
-    @property
-    def is_student(self):
-        return self.role == self.UserRole.MAHASISWA
+        return self.role == self.Role.OWNER_KOST
 
     @property
     def is_admin_role(self):
-        return self.role == self.UserRole.ADMIN or self.user.is_staff
+        return bool(self.is_staff or self.is_superuser or self.role == self.Role.ADMIN)
+
+    # Kompatibilitas: template lama memakai request.user.profile.<atribut>.
+    # Tidak ada model Profile terpisah, jadi profile adalah user itu sendiri.
+    @property
+    def profile(self):
+        return self
 
     @property
     def avatar_url(self):
-        if self.avatar and hasattr(self.avatar, 'url'):
-            try:
-                return self.avatar.url
-            except Exception:
-                return None
-        return None
+        return ''
+
 
 class Cluster(models.Model):
     cluster = models.CharField(max_length=255)
 
+    def __str__(self):
+        return self.cluster
+
+
 class Kost(models.Model):
     class GenderType(models.TextChoices):
-        CAMPUR = 'Campur'
-        PUTRA = 'Putra'
-        PUTRI = 'Putri'
+        CAMPUR = 'Campur', 'Campur'
+        PUTRA = 'Putra', 'Putra'
+        PUTRI = 'Putri', 'Putri'
+
+    class ElectricityType(models.TextChoices):
+        TERMASUK_LISTRIK = 'Termasuk Listrik', 'Termasuk Listrik'
+        TIDAK_TERMASUK_LISTRIK = 'Tidak Termasuk Listrik', 'Tidak Termasuk Listrik'
 
     class KostStatus(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         MENUNGGU = 'menunggu', 'Menunggu Verifikasi'
+        DISETUJUI = 'disetujui', 'Aktif / Disetujui'
         REVISI = 'revisi', 'Perlu Revisi'
-        DISETUJUI = 'disetujui', 'Disetujui / Aktif'
-        DITOLAK = 'ditolak', 'Ditolak'
-        NONAKTIF = 'nonaktif', 'Tidak Aktif'
+        NONAKTIF = 'nonaktif', 'Nonaktif'
 
     id = models.CharField(max_length=20, primary_key=True)
     owner = models.ForeignKey(
@@ -98,159 +161,118 @@ class Kost(models.Model):
         null=True,
         blank=True,
         related_name='owned_kosts',
-        verbose_name="Pemilik Kost"
     )
     status = models.CharField(
         max_length=20,
         choices=KostStatus.choices,
         default=KostStatus.DISETUJUI,
-        verbose_name="Status Verifikasi"
     )
-    admin_notes = models.TextField(
-        blank=True,
+    owner_notes = models.TextField(blank=True, null=True)
+    cluster_id = models.ForeignKey(
+        Cluster,
+        on_delete=models.CASCADE,
+        related_name='kost_list',
         null=True,
-        verbose_name="Catatan Admin / Revisi"
+        blank=True,
     )
-    cluster_id = models.ForeignKey(Cluster, on_delete=models.CASCADE, related_name='kost_list', null=True, blank=True)
     gender_type = models.CharField(
         max_length=10,
         choices=GenderType.choices,
-        default=GenderType.CAMPUR
+        default=GenderType.CAMPUR,
     )
     name = models.CharField(max_length=255)
     location = models.CharField(max_length=255)
+    district = models.CharField(max_length=120, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='Jakarta Barat')
     address_details = models.CharField(max_length=355)
-    city = models.CharField(max_length=100, default='Jakarta Barat')
-    district = models.CharField(max_length=100, default='Tanjung Duren')
-    latitude = models.FloatField(null=True, blank=True, default=-6.1702)
-    longitude = models.FloatField(null=True, blank=True, default=106.7825)
-    location_notes = models.TextField(blank=True, default='Dekat halte busway, minimarket 24 jam, dan tempat makan.')
+    location_notes = models.CharField(max_length=255, blank=True, default='')
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
     price = models.IntegerField()
-    deposit = models.IntegerField(default=0, verbose_name="Uang Jaminan / Deposit")
-    room_size = models.CharField(max_length=50, default='3 x 4 m', verbose_name="Ukuran Kamar")
-    room_available = models.IntegerField(default=2, verbose_name="Kamar Tersedia")
-    room_total = models.IntegerField(default=6, verbose_name="Total Kamar")
-    distance_to_campus_1 = models.IntegerField(help_text="Jarak ke Kampus 1 Tanjung Duren (meter)")
-    distance_to_campus_2 = models.IntegerField(help_text="Jarak ke Kampus 2 Kedoya (meter)")
-    rating = models.FloatField(default=4.7, verbose_name="Rating")
-    description = models.TextField(blank=True, default='')
-    rules = models.TextField(
-        blank=True,
-        default='Tidak boleh membawa hewan peliharaan\nJam malam pukul 23:00\nTamu lawan jenis di ruang tamu\nMenjaga kebersihan bersama'
+    electricity_type = models.CharField(
+        max_length=25,
+        choices=ElectricityType.choices,
+        default=ElectricityType.TIDAK_TERMASUK_LISTRIK,
     )
-
-    @property
-    def address(self):
-        """Compatibility property for address lookup."""
-        return self.address_details or self.location
+    distance_to_campus_1 = models.IntegerField(default=0)
+    distance_to_campus_2 = models.IntegerField(default=0)
+    room_available = models.PositiveIntegerField(default=1)
+    room_total = models.PositiveIntegerField(default=1)
+    description = models.TextField(blank=True, default='')
+    rules = models.TextField(blank=True, default='')
+    main_image = models.URLField(max_length=500, blank=True, default='')
     waiting_list = models.BooleanField(default=False)
-    no_deposit_required = models.BooleanField(default=False)
-    main_image = models.ImageField(upload_to='kost_photos/', blank=True, null=True, verbose_name="Foto Utama Kost")
-    created_at = models.DateTimeField(auto_now_add=True, null=True)
-    updated_at = models.DateTimeField(auto_now=True, null=True)
+    room_size = models.FloatField(null=True, blank=True)
+    deposit = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"{self.name} ({self.get_gender_type_display()}) - {self.get_status_display()}"
+        return f'{self.name} - {self.cluster_id}'
 
     @property
     def formatted_price(self):
-        return f"Rp{self.price:,.0f}".replace(",", ".")
-
-    @property
-    def price_display(self):
-        """Compatibility property for price display."""
-        return self.formatted_price
-
-    @property
-    def formatted_deposit(self):
-        return f"Rp{self.deposit:,.0f}".replace(",", ".")
-
-    @property
-    def rules_list(self):
-        if not self.rules:
-            return []
-        return [r.strip() for r in self.rules.splitlines() if r.strip()]
-
-    @property
-    def facilities_pribadi(self):
-        return [kf.facility for kf in self.kost_facilities.select_related('facility').filter(facility__category=Facility.Category.PRIBADI)]
-
-    @property
-    def facilities_umum(self):
-        return [kf.facility for kf in self.kost_facilities.select_related('facility').filter(facility__category=Facility.Category.UMUM)]
-
-    @property
-    def all_facilities_list(self):
-        return [kf.facility for kf in self.kost_facilities.select_related('facility').all()]
-
-    @property
-    def get_display_image(self):
-        if self.main_image and hasattr(self.main_image, 'url'):
-            try:
-                return self.main_image.url
-            except Exception:
-                pass
-        # Curated high-res editorial property photo fallback by ID
-        fallbacks = [
-            'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80',
-            'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80',
-        ]
-        try:
-            # Hash or numeric id index
-            num = int(''.join(c for c in str(self.id) if c.isdigit()) or 1)
-            return fallbacks[(num - 1) % len(fallbacks)]
-        except Exception:
-            return fallbacks[0]
+        return f"Rp{int(self.price or 0):,}".replace(',', '.')
 
     @property
     def status_badge_class(self):
         mapping = {
-            self.KostStatus.DRAFT: 'badge-secondary',
-            self.KostStatus.MENUNGGU: 'badge-warning',
-            self.KostStatus.REVISI: 'badge-info',
             self.KostStatus.DISETUJUI: 'badge-success',
-            self.KostStatus.DITOLAK: 'badge-danger',
-            self.KostStatus.NONAKTIF: 'badge-dark',
+            self.KostStatus.MENUNGGU: 'badge-warning',
+            self.KostStatus.REVISI: 'badge-danger',
+            self.KostStatus.NONAKTIF: 'badge-secondary',
+            self.KostStatus.DRAFT: 'badge-light border',
         }
-        return mapping.get(self.status, 'badge-light')
+        return mapping.get(self.status, 'badge-secondary')
+
+    def get_display_image(self):
+        if self.main_image:
+            return self.main_image
+        return 'https://placehold.co/600x400/e2e8f0/475569?text=Foto+Kost'
 
 class Facility(models.Model):
-    class Category(models.TextChoices):
-        PRIBADI = 'pribadi', 'Fasilitas Kamar (Pribadi)'
-        UMUM = 'umum', 'Fasilitas Bersama (Umum)'
+    class FacilityType(models.TextChoices):
+        UMUM = 'Umum', 'Umum'
+        KAMAR = 'Kamar', 'Kamar'
+        KEAMANAN = 'Keamanan', 'Keamanan'
 
     name = models.CharField(max_length=255)
-    category = models.CharField(
+    facility_type = models.CharField(
         max_length=20,
-        choices=Category.choices,
-        default=Category.UMUM,
-        verbose_name="Kelompok Fasilitas"
-    )
-    icon_class = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True,
-        verbose_name="Class Icon FontAwesome",
-        help_text="Contoh: fas fa-snowflake"
+        choices=FacilityType.choices,
+        default=FacilityType.UMUM,
     )
 
     class Meta:
         verbose_name_plural = 'Facilities'
-        ordering = ['category', 'name']
+        ordering = ['name', 'facility_type']
 
     def __str__(self):
-        return f"{self.name} ({self.get_category_display()})"
+        return self.name
+
+
+class Policy(models.Model):
+    name = models.CharField(max_length=255)
+
+    class Meta:
+        verbose_name_plural = 'Policies'
+
+    def __str__(self):
+        return self.name
+
+
+class KostPolicy(models.Model):
+    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name='kost_policies')
+    policy = models.ForeignKey(Policy, on_delete=models.CASCADE, related_name='policy_kosts')
+    value = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('kost', 'policy')
+        verbose_name_plural = 'Kost Policies'
+
+    def __str__(self):
+        return f'{self.kost.name} - {self.policy.name}'
 
     @property
     def icon(self):
-        if self.icon_class:
-            return self.icon_class
         icon_map = {
             'wifi': 'fas fa-wifi',
             'kamar mandi': 'fas fa-bath',
@@ -274,66 +296,58 @@ class Facility(models.Model):
             'jemuran': 'fas fa-sun',
             'cleaning': 'fas fa-broom',
         }
-        name_lower = self.name.lower()
-        for key, val in icon_map.items():
-            if key in name_lower:
-                return val
+        if self.policy and self.policy.name:
+            name_lower = self.policy.name.lower()
+            for key, val in icon_map.items():
+                if key in name_lower:
+                    return val
         return 'fas fa-check-circle'
 
+
 class KostPromotion(models.Model):
-    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name="promotions")
+    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name='promotions')
     discount_name = models.CharField(max_length=255)
     is_first_month_promo = models.BooleanField(default=False)
-    first_month_discount = models.IntegerField(default=0, help_text='Potongan harga pada bulan pertama')
+    first_month_discount = models.IntegerField(default=0)
     other_promo_label = models.CharField(max_length=255, blank=True, null=True)
     has_long_term_promo = models.BooleanField(default=False)
     long_term_promo_detail = models.CharField(max_length=255, blank=True, null=True)
-    long_term_savings_amount = models.IntegerField(default=0, help_text='Jumlah penghematan sewa jangka panjang')
+    long_term_savings_amount = models.IntegerField(default=0)
+
+    class Meta:
+        verbose_name_plural = 'Kost Promotions'
 
     def __str__(self):
         return f'{self.kost.name} - {self.discount_name}'
 
+
 class KostFacility(models.Model):
-    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name="kost_facilities")
-    facility = models.ForeignKey(Facility, on_delete=models.CASCADE, related_name="facility_kosts")
+    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name='kost_facilities')
+    facility = models.ForeignKey(Facility, on_delete=models.CASCADE, related_name='facility_kosts')
 
     class Meta:
         unique_together = ('kost', 'facility')
         verbose_name_plural = 'Kost Facilities'
 
     def __str__(self):
-        return f"{self.kost.name} - {self.facility.name}"
-
-
-class KostPhoto(models.Model):
-    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name="photos")
-    image = models.ImageField(upload_to='kost_photos/', verbose_name="File Foto")
-    caption = models.CharField(max_length=255, blank=True, verbose_name="Keterangan Foto")
-    is_primary = models.BooleanField(default=False, verbose_name="Foto Utama")
-    order = models.PositiveIntegerField(default=0, verbose_name="Urutan")
-
-    class Meta:
-        ordering = ['order', 'id']
-        verbose_name_plural = 'Kost Photos'
-
-    def __str__(self):
-        return f"Foto {self.kost.name} - {self.caption or self.id}"
+        return f'{self.kost.name} - {self.facility.name}'
 
 
 class Favorite(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="user_favorites")
-    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name="favorited_by")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='user_favorites')
+    kost = models.ForeignKey(Kost, on_delete=models.CASCADE, related_name='favorited_by')
     time_added = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         unique_together = ('user', 'kost')
 
     def __str__(self):
-        return f"{self.user.username} - {self.kost.name}"
+        return f'{self.user.nim} - {self.kost.name}'
+
 
 class History(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="search_histories")
-    university = models.ForeignKey(University, on_delete=models.CASCADE, related_name="histories")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='search_histories')
+    university = models.ForeignKey(University, on_delete=models.CASCADE, related_name='histories')
     gender = models.CharField(max_length=10, choices=Kost.GenderType.choices, default=Kost.GenderType.CAMPUR)
     budget_limit = models.IntegerField()
     radius_limit = models.IntegerField()
@@ -345,4 +359,4 @@ class History(models.Model):
         verbose_name_plural = 'Histories'
 
     def __str__(self):
-        return f'History {self.user.username} - {self.search_time}'
+        return f'History {self.user.nim} - {self.search_time}'

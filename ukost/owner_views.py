@@ -2,9 +2,10 @@ import uuid
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.db.models import Sum
-from .models import Kost, Facility, KostFacility, KostPhoto
+from .models import Kost, Facility, KostFacility #KostPhoto
 from .forms import KostListingForm
 from .permissions import owner_required
+from django.core.paginator import Paginator
 
 @owner_required
 def owner_dashboard(request):
@@ -21,7 +22,7 @@ def owner_dashboard(request):
     nonaktif_count = user_kosts.filter(status=Kost.KostStatus.NONAKTIF).count()
     total_rooms_avail = user_kosts.aggregate(total=Sum('room_available'))['total'] or 0
 
-    recent_kosts = user_kosts.order_by('-created_at', '-id')[:6]
+    recent_kosts = user_kosts.order_by('-id')[:6]
 
     context = {
         'total_kost': total_kost,
@@ -44,7 +45,10 @@ def owner_kost_list(request):
     status_filter = request.GET.get('status', 'all')
     search_q = request.GET.get('q', '').strip()
 
-    qs = Kost.objects.filter(owner=user).prefetch_related('kost_facilities__facility').order_by('-created_at', '-id')
+    qs = Kost.objects.filter(owner=user).prefetch_related('kost_facilities__facility').order_by('-id')
+
+    paginator = Paginator(qs, 10)   # 10 listing per halaman
+    page_obj = paginator.get_page(request.GET.get("page"))
 
     if status_filter and status_filter != 'all':
         qs = qs.filter(status=status_filter)
@@ -53,7 +57,8 @@ def owner_kost_list(request):
         qs = qs.filter(name__icontains=search_q)
 
     context = {
-        'kosts': qs,
+        'kosts': page_obj,
+        'page_obj': page_obj,
         'status_filter': status_filter,
         'search_q': search_q,
         'total_count': qs.count(),
