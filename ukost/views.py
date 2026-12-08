@@ -1123,8 +1123,6 @@ def profile_view(request):
             'priority': crit_text,
             'results_count': 5,
         })
-    if not history_list:
-        history_list = MOCK_HISTORY
 
     context = {
         'student': request.user,

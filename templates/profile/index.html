@@ -647,9 +647,76 @@ textarea.form-control-modern {
 .pf-empty i { display: block; font-size: 2rem; color: #aab4ba; margin-bottom: 0.75rem; }
 .pf-empty h4 { font-family: var(--pf-display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem; }
 .pf-empty p { color: var(--pf-muted); max-width: 380px; margin: 0 auto 1.25rem auto; }
-#favoritesGrid .kost-card { transition: opacity 0.2s ease; }
-#favoritesGrid .kost-card-img-wrapper img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+/* Kartu favorit: gaya disalin dari browse.html (class "kb-"). Variabel dibuat lokal di #favoritesGrid. */
+#favoritesGrid {
+    --kb-ink: #17212b;
+    --kb-muted: #5f6b77;
+    --kb-line: #e1e7ef;
+    --kb-line-strong: #c8d2df;
+    --kb-canvas: #f5f8fc;
+    --kb-surface: #ffffff;
+    --kb-primary: var(--primary-500, #2563eb);
+    --kb-primary-deep: var(--primary-700, #1e3a8a);
+    --kb-primary-soft: var(--primary-50, #eff6ff);
+    --kb-warn: #b42318;
+    --kb-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+}
+
+.kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 1.1rem; }
+
+.kb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.kb-btn-primary { background: var(--kb-primary); color: #ffffff; }
+.kb-btn-primary:hover { background: var(--kb-primary-deep); color: #ffffff; text-decoration: none; }
+.kb-btn-ghost { background: var(--kb-surface); color: var(--kb-ink); border-color: var(--kb-line-strong); }
+.kb-btn-ghost:hover { background: var(--kb-canvas); color: var(--kb-ink); text-decoration: none; }
+.kb-btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+.kb-btn-block { display: flex; width: 100%; }
+.kb-btn.is-disabled { background: var(--kb-canvas); color: #98a3ae; cursor: not-allowed; }
+
+.kb-card { display: flex; flex-direction: column; min-width: 0; background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 16px; overflow: hidden; transition: opacity 0.2s ease; }
+
+.kb-media { position: relative; aspect-ratio: 16 / 10; background: #dfe6ef; }
+.kb-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.kb-badges-top { position: absolute; top: 0.65rem; left: 0.65rem; right: 0.65rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.kb-badges-bottom { position: absolute; left: 0.65rem; right: 0.65rem; bottom: 0.65rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.kb-pill { display: inline-block; padding: 0.12rem 0.6rem; border-radius: 6px; background: rgba(255, 255, 255, 0.95); color: var(--kb-ink); font-size: 0.75rem; font-weight: 700; }
+.kb-pill.is-low { background: #fef3f2; color: var(--kb-warn); }
+
+.kb-fav { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.95); color: #4b5763; cursor: pointer; }
+.kb-fav:hover, .kb-fav.is-active { color: #dc2626; }
+.kb-fav:disabled { opacity: 0.6; cursor: wait; }
+
+.kb-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 1rem; }
+
+.kb-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.85rem; }
+.kb-rating { font-weight: 700; }
+.kb-rating i { color: #f5a623; }
+.kb-verified { padding: 0.05rem 0.55rem; border: 1px solid #bbf7d0; border-radius: 6px; background: #f0fdf4; color: #166534; font-size: 0.75rem; font-weight: 600; }
+
+.kb-title { margin: 0 0 0.4rem 0; font-family: var(--kb-display); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kb-title a { color: var(--kb-ink); text-decoration: none; }
+.kb-title a:hover { color: var(--kb-primary-deep); }
+
+.kb-loc { display: flex; gap: 0.45rem; margin: 0 0 0.8rem 0; font-size: 0.85rem; color: var(--kb-muted); }
+.kb-loc i { margin-top: 0.25rem; }
+
+.kb-facs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.8rem; }
+.kb-fac { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border: 1px solid var(--kb-line); border-radius: 6px; background: var(--kb-canvas); color: #3b4753; font-size: 0.78rem; }
+.kb-fac.is-more { background: var(--kb-primary-soft); border-color: transparent; color: var(--kb-primary-deep); font-weight: 700; }
+
+.kb-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.75rem; margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--kb-line); }
+.kb-price { font-family: var(--kb-display); font-size: 1.2rem; font-weight: 700; line-height: 1.15; color: var(--kb-primary-deep); }
+.kb-period { font-size: 0.78rem; color: var(--kb-muted); }
+.kb-actions { display: flex; align-items: center; gap: 0.4rem; }
+
 .pf-fav-meta { margin: 0 0 0.75rem 0; font-size: 0.8rem; color: var(--pf-muted); }
+.kb-wa { margin-top: 0.75rem; }
+
+@media (max-width: 767px) {
+    .kb-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 .history-table {
     width: 100%;
@@ -1198,56 +1265,72 @@ textarea.form-control-modern {
                         </a>
                     </div>
 
-                    <div class="kost-grid" id="favoritesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+                    <div class="kb-grid" id="favoritesGrid">
                         {% if favorites %}
                             {% for fav in favorites %}
-                            <div class="kost-card" id="fav-card-{{ fav.kost.id }}">
-                                <div class="kost-card-img-wrapper">
-                                    <img src="{{ fav.kost.get_display_image }}" alt="{{ fav.kost.name }}" loading="lazy">
-                                    <span class="badge-type">{{ fav.kost.get_gender_type_display }}</span>
-                                    <button type="button" class="btn-favorite active" data-action="toggle-favorite" data-id="{{ fav.kost.id }}" title="Hapus dari favorit" aria-label="Hapus {{ fav.kost.name }} dari favorit">
-                                        <i class="fas fa-heart text-danger"></i>
-                                    </button>
-                                </div>
-                                <div class="kost-card-body">
-                                    <div class="kost-card-score-row">
-                                        <span class="kost-rating"><i class="fas fa-door-open text-primary"></i> {% if fav.kost.room_available %}Sisa {{ fav.kost.room_available }} kamar{% else %}Kamar penuh{% endif %}</span>
-                                        <span class="kost-rating" title="Kampus 1: {{ fav.kost.distance_to_campus_1 }} m{% if fav.kost.distance_to_campus_2 %}, Kampus 2: {{ fav.kost.distance_to_campus_2 }} m{% endif %}"><i class="fas fa-walking text-primary"></i> {{ fav.kost.distance_to_campus_1 }} m</span>
-                                    </div>
-                                    <h3 class="kost-card-title"><a href="{% url 'detail_kost' fav.kost.id %}">{{ fav.kost.name }}</a></h3>
-                                    <p class="kost-card-location"><i class="fas fa-map-marker-alt text-primary"></i> {{ fav.kost.location }} &bull; {{ fav.kost.address_details }}</p>
-                                    <p class="pf-fav-meta">Disimpan {{ fav.time_added|date:"d M Y" }}{% if fav.kost.status != 'disetujui' %} &bull; <strong>Listing sedang tidak aktif</strong>{% endif %}</p>
+                            {% with k=fav.kost %}
+                            <article class="kb-card" id="fav-card-{{ k.id }}" data-id="{{ k.id }}">
 
-                                    <div class="kost-card-footer flex-column align-items-stretch gap-2 mt-auto">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div class="kost-price">
-                                                <span class="price-amount">{{ fav.kost.formatted_price }}</span>
-                                                <span class="price-period">/ bulan</span>
-                                            </div>
-                                            <div class="kost-card-actions">
-                                                <a href="{% url 'detail_kost' fav.kost.id %}" class="btn btn-primary btn-sm">Lihat Detail</a>
-                                            </div>
+                                <div class="kb-media">
+                                    <img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy">
+
+                                    <div class="kb-badges-top">
+                                        <span class="kb-pill">{{ k.get_gender_type_display }}</span>
+                                        <button type="button" class="kb-fav is-active" data-action="toggle-favorite" data-id="{{ k.id }}" title="Hapus dari favorit" aria-label="Hapus {{ k.name }} dari favorit" aria-pressed="true">
+                                            <i class="fas fa-heart"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="kb-badges-bottom">
+                                        <span class="kb-pill {% if k.room_available <= 1 %}is-low{% endif %}">
+                                            {% if k.room_available == 0 %}Kamar penuh{% else %}Sisa {{ k.room_available }} kamar{% endif %}
+                                        </span>
+                                        <span class="kb-pill">{{ k.room_size }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="kb-body">
+                                    <div class="kb-meta">
+                                        <span class="kb-rating"><i class="fas fa-star"></i> {{ k.rating }}</span>
+                                        <span class="kb-verified">Terverifikasi</span>
+                                    </div>
+
+                                    <h3 class="kb-title"><a href="{% url 'detail_kost' k.id %}">{{ k.name }}</a></h3>
+
+                                    <p class="kb-loc">
+                                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                                        <span>{{ k.location }}, {{ k.city }}. {{ k.distance_to_campus_1 }} m ke Kampus 1</span>
+                                    </p>
+
+                                    <div class="kb-facs">
+                                        {% for fac in k.all_facilities_list|slice:":3" %}
+                                        <span class="kb-fac"><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
+                                        {% endfor %}
+                                        {% if k.all_facilities_list|length > 3 %}
+                                        <span class="kb-fac is-more">+{{ k.all_facilities_list|length|add:"-3" }}</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <p class="pf-fav-meta">Disimpan {{ fav.time_added|date:"d M Y" }}{% if k.status != 'disetujui' %} &bull; <strong>Listing sedang tidak aktif</strong>{% endif %}</p>
+
+                                    <div class="kb-foot">
+                                        <div>
+                                            <div class="kb-price">{{ k.formatted_price }}</div>
+                                            <div class="kb-period">per bulan</div>
                                         </div>
-                                        <div class="d-flex gap-2 pt-2 border-top">
+                                        <div class="kb-actions">
                                             {% if fav.wa_number %}
-                                            <a href="https://wa.me/{{ fav.wa_number }}?text=Halo%20saya%20tertarik%20dengan%20{{ fav.kost.name|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success flex-grow-1 text-center">
-                                                <i class="fab fa-whatsapp mr-1"></i> Hubungi Pemilik
+                                            <a href="https://wa.me/{{ fav.wa_number }}?text=Halo%20saya%20tertarik%20dengan%20{{ k.name|urlencode }}" target="_blank" rel="noopener" class="kb-btn kb-btn-ghost kb-btn-sm" title="Hubungi pemilik via WhatsApp" aria-label="Hubungi pemilik {{ k.name }} via WhatsApp">
+                                                <i class="fab fa-whatsapp"></i>
                                             </a>
-                                            {% else %}
-                                            <span class="btn btn-sm btn-outline-secondary flex-grow-1 text-center disabled" aria-disabled="true">Kontak belum tersedia</span>
                                             {% endif %}
-                                            <form method="POST" action="{% url 'profil' %}?tab=favorit" style="margin: 0;">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="action" value="remove_favorite">
-                                                <input type="hidden" name="kost_id" value="{{ fav.kost.id }}">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus dari favorit">
-                                                    <i class="fas fa-trash-alt"></i> Hapus
-                                                </button>
-                                            </form>
+                                            <a href="{% url 'detail_kost' k.id %}" class="kb-btn kb-btn-primary kb-btn-sm">Detail</a>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+
+                            </article>
+                            {% endwith %}
                             {% endfor %}
                         {% endif %}
                     </div>
