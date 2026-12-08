@@ -1,14 +1,15 @@
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.db.models import Count
 import json
-from .models import Kost, StudyProgram, Faculty, Facility, Policy, UserDetail
+from .models import Kost, StudyProgram, Faculty, Facility, Policy
 
+User = get_user_model()
 
 def dashboard_callback(request, context):
     context["cards"] = [
         {
             "title": "Total User",
-            "metric": User.objects.count()
+            "metric": User.objects.count(),
         },
         {
             "title": "Total Kost",
@@ -16,31 +17,30 @@ def dashboard_callback(request, context):
         },
         {
             "title": "Total Fasilitas",
-            "metric": Facility.objects.count()
+            "metric": Facility.objects.count(),
         },
         {
             "title": "Total Policy",
-            "metric": Policy.objects.count()
+            "metric": Policy.objects.count(),
         },
         {
             "title": "Fakultas",
-            "metric": Faculty.objects.count()
+            "metric": Faculty.objects.count(),
         },
         {
             "title": "Program Studi",
-            "metric": StudyProgram.objects.count()
+            "metric": StudyProgram.objects.count(),
         },
     ]
 
     fakultas_data = (
-        UserDetail.objects
-        .values('faculty__name')
-        .annotate(total=Count('id'))
-        .order_by('faculty__name')
+        User.objects.values("faculty__name")
+        .annotate(total=Count("id"))
+        .order_by("-total")
     )
 
-    labels = [f['faculty__name'] for f in fakultas_data]
-    data = [f['total'] for f in fakultas_data]
+    labels = [f["faculty__name"] or "Belum Diisi" for f in fakultas_data]
+    data = [f["total"] for f in fakultas_data]
 
     context["chart_user_fakultas"] = json.dumps({
         "labels": labels,
@@ -52,7 +52,7 @@ def dashboard_callback(request, context):
             }
         ],
     })
-    
+
     return context
 
     

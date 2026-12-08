@@ -1,353 +1,608 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load l10n %}
 
 {% block title %}{{ kost.name }}{% endblock %}
+{% block nav_browse %}active{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Detail kost
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "dt-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.dt-page {
+    --dt-ink: #17212b;
+    --dt-muted: #5f6b77;
+    --dt-line: #e1e7ef;
+    --dt-line-strong: #c8d2df;
+    --dt-canvas: #f5f8fc;
+    --dt-surface: #ffffff;
+    --dt-primary: var(--primary-500, #2563eb);
+    --dt-primary-deep: var(--primary-700, #1e3a8a);
+    --dt-primary-soft: var(--primary-50, #eff6ff);
+    --dt-warn: #b42318;
+    --dt-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--dt-ink);
+    background: var(--dt-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 4rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.dt-page *:focus-visible { outline: 2px solid var(--dt-primary); outline-offset: 2px; }
+
+/* ---------- Tombol ---------- */
+.dt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dt-btn-primary { background: var(--dt-primary); color: #ffffff; }
+.dt-btn-primary:hover { background: var(--dt-primary-deep); color: #ffffff; text-decoration: none; }
+.dt-btn-ghost { background: var(--dt-surface); color: var(--dt-ink); border-color: var(--dt-line-strong); }
+.dt-btn-ghost:hover { background: var(--dt-canvas); color: var(--dt-ink); text-decoration: none; }
+.dt-btn-ghost.is-active { background: var(--dt-primary-soft); border-color: var(--dt-primary); color: var(--dt-primary-deep); }
+.dt-btn-outline-light { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+.dt-btn-outline-light:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; text-decoration: none; }
+.dt-btn-wa { background: #16a34a; color: #ffffff; }
+.dt-btn-wa:hover { background: #15803d; color: #ffffff; text-decoration: none; }
+.dt-btn-disabled { background: var(--dt-canvas); border-color: var(--dt-line); color: #98a3ae; cursor: not-allowed; }
+.dt-btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+.dt-btn-block { display: flex; width: 100%; }
+
+/* ---------- Hero ---------- */
+.dt-hero { background: var(--dt-primary-deep); color: #ffffff; padding: 1.5rem 0 2.25rem; }
+
+.dt-crumbs { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; margin-bottom: 1.5rem; }
+.dt-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: rgba(255, 255, 255, 0.75); }
+.dt-breadcrumb a { color: rgba(255, 255, 255, 0.85); text-decoration: none; }
+.dt-breadcrumb a:hover { color: #ffffff; text-decoration: underline; }
+.dt-breadcrumb li + li::before { content: "/"; margin-right: 0.4rem; color: rgba(255, 255, 255, 0.5); }
+.dt-breadcrumb li[aria-current] { color: #ffffff; font-weight: 600; }
+.dt-pn { display: flex; gap: 0.5rem; }
+
+.dt-hero-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.25rem 2rem; }
+.dt-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.dt-tag { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 6px; background: rgba(255, 255, 255, 0.16); color: #ffffff; font-size: 0.78rem; font-weight: 700; }
+
+.dt-hero h1 {
+    font-family: var(--dt-display);
+    font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+}
+
+.dt-address { display: flex; gap: 0.5rem; margin: 0; max-width: 62ch; color: rgba(255, 255, 255, 0.8); }
+.dt-address i { margin-top: 0.3rem; }
+
+.dt-rating { padding: 0.7rem 1.1rem; border-radius: 12px; background: rgba(255, 255, 255, 0.12); text-align: right; }
+.dt-rating strong { display: block; font-family: var(--dt-display); font-size: 1.6rem; line-height: 1.1; color: #ffffff; }
+.dt-rating strong i { margin-right: 0.3rem; font-size: 1.1rem; color: #fbbf24; }
+.dt-rating small { color: rgba(255, 255, 255, 0.8); font-size: 0.8rem; }
+
+/* ---------- Layout ---------- */
+.dt-main { padding-top: 1.75rem; }
+.dt-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
+.dt-content { display: grid; gap: 1.1rem; min-width: 0; }
+.dt-aside { position: sticky; top: 16px; display: grid; gap: 1.1rem; }
+
+.dt-card { padding: 1.4rem; background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: 16px; }
+.dt-card > h2 { margin: 0 0 1rem 0; font-family: var(--dt-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+.dt-card > h2 + .dt-sub { margin-top: -0.7rem; }
+.dt-sub { margin: 0 0 1rem 0; font-size: 0.88rem; color: var(--dt-muted); }
+.dt-card h3 { margin: 1.25rem 0 0.4rem 0; font-size: 0.95rem; font-weight: 700; }
+
+/* ---------- Galeri ---------- */
+.dt-gallery { position: relative; overflow: hidden; padding: 0; border-radius: 16px; background: #0f172a; }
+.dt-gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 460px; object-fit: cover; }
+.dt-gallery-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; aspect-ratio: 16 / 9; max-height: 460px; color: rgba(255, 255, 255, 0.75); }
+.dt-gallery-empty i { font-size: 3rem; opacity: 0.6; }
+.dt-gallery-note { position: absolute; left: 0.9rem; bottom: 0.9rem; padding: 0.15rem 0.65rem; border-radius: 6px; background: rgba(15, 23, 42, 0.8); color: #ffffff; font-size: 0.78rem; font-weight: 600; }
+
+/* ---------- Jarak ---------- */
+.dt-distance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.dt-dist { padding: 0.9rem 1rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-canvas); }
+.dt-dist small { display: block; font-size: 0.85rem; font-weight: 600; color: var(--dt-muted); }
+.dt-dist strong { display: block; font-family: var(--dt-display); font-size: 1.45rem; line-height: 1.25; color: var(--dt-primary-deep); }
+.dt-dist span { font-size: 0.85rem; color: var(--dt-muted); }
+
+/* ---------- Spesifikasi ---------- */
+.dt-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; }
+.dt-spec { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0.9rem; border: 1px solid var(--dt-line); border-radius: 12px; }
+.dt-spec-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: var(--dt-primary-soft); color: var(--dt-primary); }
+.dt-spec small { display: block; font-size: 0.8rem; color: var(--dt-muted); }
+.dt-spec strong { display: block; font-size: 0.95rem; line-height: 1.3; }
+.dt-spec strong.is-ok { color: #166534; }
+.dt-spec strong.is-bad { color: var(--dt-warn); }
+.dt-desc { margin: 0; max-width: 75ch; color: #3b4753; }
+
+/* ---------- Fasilitas ---------- */
+.dt-fac-group + .dt-fac-group { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--dt-line); }
+.dt-fac-group h3 { margin: 0 0 0.7rem 0; }
+.dt-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dt-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border: 1px solid var(--dt-line); border-radius: 10px; background: var(--dt-canvas); color: #3b4753; font-size: 0.9rem; }
+.dt-pill i { color: var(--dt-primary); }
+
+/* ---------- Peraturan ---------- */
+.dt-rules { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.dt-rules li { display: flex; gap: 0.65rem; }
+.dt-rules i { margin-top: 0.35rem; font-size: 0.75rem; color: var(--dt-primary); }
+
+/* ---------- Peta ---------- */
+.dt-map-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.dt-map-head h2 { margin: 0 0 0.15rem 0; }
+.dt-map-head p { margin: 0; font-size: 0.88rem; color: var(--dt-muted); }
+.dt-map { width: 100%; height: 320px; border: 1px solid var(--dt-line); border-radius: 12px; z-index: 1; }
+.dt-note { margin: 0.8rem 0 0 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--dt-canvas); border: 1px solid var(--dt-line); font-size: 0.88rem; color: #3b4753; }
+
+/* ---------- Kartu harga ---------- */
+.dt-price-label { font-size: 0.85rem; font-weight: 600; color: var(--dt-muted); }
+.dt-price { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.1rem 0 0.2rem 0; }
+.dt-price strong { font-family: var(--dt-display); font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; color: var(--dt-primary-deep); }
+.dt-price span { color: var(--dt-muted); }
+.dt-deposit { margin: 0; font-size: 0.88rem; color: var(--dt-muted); }
+.dt-deposit .is-free { color: #166534; font-weight: 600; }
+
+.dt-status { margin: 1.1rem 0; padding: 0.8rem 0.9rem; border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-canvas); }
+.dt-status-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.dt-status-row + .dt-status-row { margin-top: 0.35rem; color: var(--dt-muted); }
+.dt-status-row strong { color: var(--dt-ink); }
+.dt-badge-ok, .dt-badge-full { padding: 0.05rem 0.55rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+.dt-badge-ok { background: #dcfce7; color: #166534; }
+.dt-badge-full { background: #fef3f2; color: var(--dt-warn); }
+
+.dt-actions { display: grid; gap: 0.6rem; }
+.dt-actions-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.dt-contact-note { margin: 0.6rem 0 0 0; font-size: 0.82rem; color: var(--dt-muted); text-align: center; }
+
+.dt-owner { display: flex; align-items: center; gap: 0.8rem; }
+.dt-owner-avatar { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; background: var(--dt-primary-soft); color: var(--dt-primary-deep); }
+.dt-owner-name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.dt-owner small { color: var(--dt-muted); }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 991px) {
+    .dt-layout { grid-template-columns: minmax(0, 1fr); }
+    .dt-aside { position: static; }
+}
+
+@media (max-width: 767px) {
+    .dt-hero { padding-bottom: 1.75rem; }
+    .dt-rating { text-align: left; }
+    .dt-card { padding: 1.15rem; }
+    .dt-distance { grid-template-columns: minmax(0, 1fr); }
+    .dt-map { height: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dt-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="detail-page-wrapper pb-5">
-    
-    <!-- Top Breadcrumb & Next/Prev Bar -->
-    <div class="detail-top-nav bg-white border-bottom py-3">
-        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <nav class="breadcrumb-nav text-small">
-                <a href="{% url 'home' %}" class="text-muted"><i class="fas fa-home"></i> Beranda</a>
-                <span class="mx-2 text-muted">/</span>
-                <a href="{% url 'rekomendasi' %}" class="text-muted">Hasil Rekomendasi</a>
-                <span class="mx-2 text-muted">/</span>
-                <span class="font-weight-600 text-dark">{{ kost.name }}</span>
-            </nav>
+<div class="dt-page">
 
-            <div class="detail-prev-next-links">
-                {% if prev_kost %}
-                <a href="{% url 'detail_kost' prev_kost.id %}" class="btn btn-sm btn-outline-secondary">
-                    <i class="fas fa-chevron-left mr-1"></i> Kost Sebelumnya
-                </a>
-                {% endif %}
-                {% if next_kost %}
-                <a href="{% url 'detail_kost' next_kost.id %}" class="btn btn-sm btn-outline-secondary">
-                    Kost Berikutnya <i class="fas fa-chevron-right ml-1"></i>
-                </a>
-                {% endif %}
+    <header class="dt-hero">
+        <div class="container">
+
+            <div class="dt-crumbs">
+                <nav aria-label="Breadcrumb">
+                    <ol class="dt-breadcrumb">
+                        <li><a href="{% url 'home' %}">Beranda</a></li>
+                        <li><a href="{% url 'browse_kost' %}">Jelajahi kost</a></li>
+                        <li aria-current="page">{{ kost.name }}</li>
+                    </ol>
+                </nav>
+
+                <div class="dt-pn">
+                    {% if prev_kost %}
+                    <a href="{% url 'detail_kost' prev_kost.id %}" class="dt-btn dt-btn-outline-light dt-btn-sm" rel="prev">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i> Sebelumnya
+                    </a>
+                    {% endif %}
+                    {% if next_kost %}
+                    <a href="{% url 'detail_kost' next_kost.id %}" class="dt-btn dt-btn-outline-light dt-btn-sm" rel="next">
+                        Berikutnya <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </a>
+                    {% endif %}
+                </div>
             </div>
-        </div>
-    </div>
 
-    <div class="container mt-4">
-        <div class="detail-layout-grid">
-            
-            <!-- Main Left Content -->
-            <div class="detail-main-col">
-                
-                <!-- Gallery Showcase -->
-                <div class="detail-gallery-card mb-4">
-                    <div class="main-gallery-view" id="mainGalleryView">
-                        <div class="gallery-placeholder text-center p-4" id="galleryMainDisplay">
-                            <i class="fas fa-bed fa-4x text-muted mb-2" id="galleryMainIcon"></i>
-                            <span class="text-muted font-weight-500 d-block" id="galleryMainCaption">Foto {{ kost.name }}</span>
-                        </div>
+            <div class="dt-hero-top">
+                <div>
+                    <div class="dt-tags">
+                        <span class="dt-tag">Kost {{ kost.get_gender_type_display|default:kost.gender_type }}</span>
+                        <span class="dt-tag">Terverifikasi</span>
+                        {% if kost.no_deposit_required %}<span class="dt-tag">Bebas deposit</span>{% endif %}
                     </div>
+                    <h1>{{ kost.name }}</h1>
+                    <p class="dt-address">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        <span>{{ kost.address_details|default:kost.location }}, {{ kost.district|default:"Tanjung Duren" }}, {{ kost.city|default:"Jakarta Barat" }}</span>
+                    </p>
                 </div>
 
-                <!-- Basic Info Card -->
-                <div class="card p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div>
-                            <h1 class="detail-title">{{ kost.name }}</h1>
+                <div class="dt-rating">
+                    <strong><i class="fas fa-star" aria-hidden="true"></i>{{ kost.rating|default:"4.8" }}</strong>
+                    <small>Rating mahasiswa</small>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <div class="container dt-main">
+        <div class="dt-layout">
+
+            <!-- Kiri: galeri dan detail -->
+            <div class="dt-content">
+
+                <!-- Galeri -->
+                <div class="dt-card dt-gallery">
+                    {% if is_db_kost %}
+                        <img src="{{ kost.get_display_image }}" alt="Foto {{ kost.name }}" id="mainHeroPhoto">
+                    {% else %}
+                        <div class="dt-gallery-empty">
+                            <i class="fas fa-building" aria-hidden="true"></i>
+                            <span>Foto {{ kost.name }}</span>
                         </div>
-                        <div class="detail-rating-box text-right">
-                            <div class="d-flex align-items-center justify-content-end text-accent font-weight-bold" style="font-size: 1.25rem;">
-                                <i class="fas fa-star mr-1"></i> {{ kost.rating }}
+                    {% endif %}
+                    <span class="dt-gallery-note">Foto terverifikasi</span>
+                </div>
+
+                <!-- Jarak ke kampus -->
+                <section class="dt-card" aria-labelledby="dtJarak">
+                    <h2 id="dtJarak">Akses dan jarak ke kampus UKRIDA</h2>
+                    <div class="dt-distance">
+                        <div class="dt-dist">
+                            <small>Kampus 1 Tanjung Duren</small>
+                            <strong>{% if is_db_kost %}{{ kost.distance_to_campus_1 }} meter{% else %}{{ kost.distance }} km{% endif %}</strong>
+                            <span>&plusmn; 8-12 menit jalan kaki</span>
+                        </div>
+                        <div class="dt-dist">
+                            <small>Kampus 2 Kedoya</small>
+                            <strong>{% if is_db_kost %}{{ kost.distance_to_campus_2 }} meter{% else %}2.8 km{% endif %}</strong>
+                            <span>&plusmn; 6-10 menit berkendara</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Spesifikasi -->
+                <section class="dt-card" aria-labelledby="dtSpek">
+                    <h2 id="dtSpek">Spesifikasi kamar dan bangunan</h2>
+                    <div class="dt-specs">
+                        <div class="dt-spec">
+                            <div class="dt-spec-icon"><i class="fas fa-vector-square" aria-hidden="true"></i></div>
+                            <div>
+                                <small>Dimensi kamar</small>
+                                <strong>{{ kost.room_size|default:"3.5 x 4 m" }}</strong>
                             </div>
-                            <small class="text-muted">Berdasarkan ulasan mahasiswa</small>
+                        </div>
+                        <div class="dt-spec">
+                            <div class="dt-spec-icon"><i class="fas fa-door-open" aria-hidden="true"></i></div>
+                            <div>
+                                <small>Ketersediaan</small>
+                                {% if kost.room_available == 0 %}
+                                    <strong class="is-bad">Kamar penuh</strong>
+                                {% else %}
+                                    <strong class="is-ok">{{ kost.room_available|default:"2" }} kamar kosong</strong>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="dt-spec">
+                            <div class="dt-spec-icon"><i class="fas fa-bolt" aria-hidden="true"></i></div>
+                            <div>
+                                <small>Listrik</small>
+                                <strong>{% if kost.electricity_included %}Termasuk listrik{% else %}Token pribadi{% endif %}</strong>
+                            </div>
+                        </div>
+                        <div class="dt-spec">
+                            <div class="dt-spec-icon"><i class="fas fa-key" aria-hidden="true"></i></div>
+                            <div>
+                                <small>Akses gerbang</small>
+                                <strong>24 jam</strong>
+                            </div>
                         </div>
                     </div>
 
-                    <p class="detail-address text-muted mb-3">
-                        <i class="fas fa-map-marker-alt text-primary mr-1"></i> {{ kost.address }}
+                    <h3>Deskripsi</h3>
+                    <p class="dt-desc">{{ kost.description|default:"Kost nyaman, bersih, dan strategis dekat dengan kampus UKRIDA. Cocok untuk mahasiswa yang menginginkan lingkungan belajar yang kondusif, tenang, dan dekat dengan fasilitas umum seperti minimarket, warung makan, dan transportasi umum." }}</p>
+                </section>
+
+                <!-- Fasilitas -->
+                <section class="dt-card" aria-labelledby="dtFasilitas">
+                    <h2 id="dtFasilitas">Daftar fasilitas</h2>
+
+                    <div class="dt-fac-group">
+                        <h3>Fasilitas kamar (pribadi)</h3>
+                        <div class="dt-pills">
+                            {% if is_db_kost %}
+                                {% for fac in kost.facilities_pribadi %}
+                                    <span class="dt-pill"><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
+                                {% empty %}
+                                    <span class="dt-pill"><i class="fas fa-snowflake" aria-hidden="true"></i> AC</span>
+                                    <span class="dt-pill"><i class="fas fa-bed" aria-hidden="true"></i> Kasur springbed</span>
+                                    <span class="dt-pill"><i class="fas fa-door-closed" aria-hidden="true"></i> Lemari pakaian</span>
+                                    <span class="dt-pill"><i class="fas fa-laptop" aria-hidden="true"></i> Meja belajar</span>
+                                    <span class="dt-pill"><i class="fas fa-shower" aria-hidden="true"></i> Kamar mandi dalam</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="dt-pill"><i class="fas fa-snowflake" aria-hidden="true"></i> AC</span>
+                                <span class="dt-pill"><i class="fas fa-bed" aria-hidden="true"></i> Kasur dan bantal</span>
+                                <span class="dt-pill"><i class="fas fa-shower" aria-hidden="true"></i> Kamar mandi dalam</span>
+                                <span class="dt-pill"><i class="fas fa-laptop" aria-hidden="true"></i> Meja dan kursi belajar</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="dt-fac-group">
+                        <h3>Fasilitas bersama (umum)</h3>
+                        <div class="dt-pills">
+                            {% if is_db_kost %}
+                                {% for fac in kost.facilities_umum %}
+                                    <span class="dt-pill"><i class="{{ fac.icon }}" aria-hidden="true"></i> {{ fac.name }}</span>
+                                {% empty %}
+                                    <span class="dt-pill"><i class="fas fa-wifi" aria-hidden="true"></i> Wi-Fi fiber optic</span>
+                                    <span class="dt-pill"><i class="fas fa-motorcycle" aria-hidden="true"></i> Area parkir motor</span>
+                                    <span class="dt-pill"><i class="fas fa-utensils" aria-hidden="true"></i> Dapur bersama</span>
+                                    <span class="dt-pill"><i class="fas fa-video" aria-hidden="true"></i> CCTV 24 jam</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="dt-pill"><i class="fas fa-wifi" aria-hidden="true"></i> Wi-Fi internet</span>
+                                <span class="dt-pill"><i class="fas fa-motorcycle" aria-hidden="true"></i> Parkir motor</span>
+                                <span class="dt-pill"><i class="fas fa-utensils" aria-hidden="true"></i> Dapur bersama</span>
+                                <span class="dt-pill"><i class="fas fa-video" aria-hidden="true"></i> CCTV dan keamanan</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Peraturan -->
+                <section class="dt-card" aria-labelledby="dtAturan">
+                    <h2 id="dtAturan">Peraturan dan tata tertib</h2>
+                    <ul class="dt-rules">
+                        {% if is_db_kost and kost.rules_list %}
+                            {% for rule in kost.rules_list %}
+                            <li><i class="fas fa-check" aria-hidden="true"></i> <span>{{ rule }}</span></li>
+                            {% endfor %}
+                        {% else %}
+                            <li><i class="fas fa-check" aria-hidden="true"></i> <span>Tidak diperkenankan membawa hewan peliharaan.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> <span>Jam malam penerimaan tamu pukul 23:00 WIB.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> <span>Tamu lawan jenis hanya diperkenankan di area ruang tamu bersama.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> <span>Menjaga ketertiban dan kebersihan fasilitas bersama.</span></li>
+                        {% endif %}
+                    </ul>
+                </section>
+
+                <!-- Lokasi -->
+                <section class="dt-card" aria-labelledby="dtLokasi">
+                    <div class="dt-map-head">
+                        <div>
+                            <h2 id="dtLokasi">Lokasi dan titik peta</h2>
+                            <p>{{ kost.address_details|default:kost.location }}</p>
+                        </div>
+                        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ kost.latitude|default:'-6.1702'|unlocalize }},{{ kost.longitude|default:'106.7825'|unlocalize }}" target="_blank" rel="noopener noreferrer" class="dt-btn dt-btn-ghost dt-btn-sm">
+                            Buka di Google Maps <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <div id="kostDetailMap" class="dt-map" role="region" aria-label="Peta lokasi {{ kost.name }}"></div>
+
+                    {% if is_db_kost and kost.location_notes %}
+                    <p class="dt-note"><strong>Petunjuk landmark:</strong> {{ kost.location_notes }}</p>
+                    {% endif %}
+                </section>
+
+            </div>
+
+            <!-- Kanan: harga dan pemilik -->
+            <aside class="dt-aside" aria-label="Harga dan kontak">
+
+                <div class="dt-card">
+                    <span class="dt-price-label">Harga sewa</span>
+                    <div class="dt-price">
+                        <strong>{{ kost.formatted_price }}</strong>
+                        <span>per bulan</span>
+                    </div>
+                    <p class="dt-deposit">
+                        {% if kost.deposit %}
+                            Deposit: <strong>{{ kost.formatted_deposit }}</strong>
+                        {% else %}
+                            <span class="is-free"><i class="fas fa-check" aria-hidden="true"></i> Bebas deposit</span>
+                        {% endif %}
                     </p>
 
-                    <!-- Proximity Info -->
-                    <div class="proximity-banner p-3 rounded mb-3 bg-light d-flex align-items-center flex-wrap gap-4">
-                        <div>
-                            <small class="text-muted d-block">Jarak ke Kampus UKRIDA:</small>
-                            <strong class="text-primary"><i class="fas fa-route mr-1"></i> {{ kost.distance }} km</strong>
+                    <div class="dt-status">
+                        <div class="dt-status-row">
+                            <span>Status kamar</span>
+                            {% if kost.room_available == 0 %}
+                                <span class="dt-badge-full">Penuh</span>
+                            {% else %}
+                                <span class="dt-badge-ok">Tersedia</span>
+                            {% endif %}
                         </div>
-                        <div>
-                            <small class="text-muted d-block">Estimasi Jalan Kaki:</small>
-                            <strong><i class="fas fa-walking mr-1"></i> &plusmn; {{ kost.distance|floatformat:0|default:"1"|add:"12" }} Menit</strong>
-                        </div>
-                        <div>
-                            <small class="text-muted d-block">Estimasi Motor / Ojek:</small>
-                            <strong><i class="fas fa-motorcycle mr-1"></i> &plusmn; 4-6 Menit</strong>
-                        </div>
-                    </div>
-
-                    <h3 class="h5 font-weight-600 mb-2">Deskripsi Kost</h3>
-                    <p class="text-muted">{{ kost.description }}</p>
-                </div>
-
-                <!-- Section: Analisis Data Rekomendasi (Wireframe Required) -->
-                <div class="card p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div>
-                            <h3 class="h5 font-weight-600 mb-1">
-                                <i class="fas fa-chart-bar text-primary mr-2"></i> Analisis Data Rekomendasi
-                            </h3>
-                            <p class="text-muted text-small mb-0">Kenapa Kost Ini Cocok Untuk Kebutuhanmu?</p>
-                        </div>
-                        <span class="badge badge-success px-3 py-2 font-weight-bold">
-                            <i class="fas fa-check-double mr-1"></i> Status: 6 dari 6 Variabel Terpenuhi
-                        </span>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm mb-0">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>Kriteria Pengujian</th>
-                                    <th>Preferensi Mahasiswa</th>
-                                    <th>Spesifikasi Kost Ini</th>
-                                    <th>Status Kesesuaian</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Harga Sewa</strong></td>
-                                    <td>&le; Rp1.500.000 / bulan</td>
-                                    <td><strong>{{ kost.price_display }}</strong> / bulan</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Sesuai Budget</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Jarak ke Kampus</strong></td>
-                                    <td>&le; 3.0 km</td>
-                                    <td><strong>{{ kost.distance }} km</strong></td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Radius Dekat</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Koneksi Internet</strong></td>
-                                    <td>Wajib Ada</td>
-                                    <td>{{ kost.wifi_speed|default:"Wi-Fi Cepat" }}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Terpenuhi</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Kamar Mandi</strong></td>
-                                    <td>Kamar Mandi Dalam</td>
-                                    <td>{% if kost.bathroom %}Kamar Mandi Dalam{% else %}Luar Bersama{% endif %}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Sesuai</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Keamanan</strong></td>
-                                    <td>CCTV &amp; Penjaga</td>
-                                    <td>{% if kost.security %}Security 24 Jam &amp; CCTV{% else %}Aman Lingkungan{% endif %}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Terjamin</span></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Tipe Hunian</strong></td>
-                                    <td>Sesuai Gender</td>
-                                    <td>Kost {{ kost.room_type }}</td>
-                                    <td><span class="badge badge-success"><i class="fas fa-check"></i> Cocok</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Facilities Detailed Section -->
-                <div class="card p-4 mb-4">
-                    <h3 class="h5 font-weight-600 mb-3"><i class="fas fa-th-large text-primary mr-2"></i> Fasilitas Lengkap</h3>
-                    
-                    <div class="facilities-detail-grid">
-                        {% for f in kost.facilities %}
-                        <div class="facility-detail-item">
-                            <i class="fas fa-check-circle text-success mr-2"></i>
-                            <span>{{ f }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <!-- Kost Rules & Specifications -->
-                <div class="card p-4 mb-4">
-                    <h3 class="h5 font-weight-600 mb-3"><i class="fas fa-clipboard-list text-primary mr-2"></i> Spesifikasi & Aturan Kost</h3>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <h4 class="h6 font-weight-bold text-muted mb-2">Spesifikasi Kamar:</h4>
-                            <ul class="spec-list">
-                                <li><strong>Ukuran Kamar:</strong> {{ kost.room_size }}</li>
-                                <li><strong>Kamar Mandi:</strong> {% if kost.bathroom %}Dalam Kamar{% else %}Luar / Bersama{% endif %}</li>
-                                <li><strong>Pendingin Ruangan:</strong> {% if kost.ac %}AC Split{% else %}Kipas Angin{% endif %}</li>
-                                <li><strong>Kecepatan Internet:</strong> {{ kost.wifi_speed|default:"Wi-Fi Cepat" }}</li>
-                                <li><strong>Biaya Listrik:</strong> {% if kost.electricity_included %}Termasuk dalam sewa bulanan{% else %}Token mandiri per kamar{% endif %}</li>
-                            </ul>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <h4 class="h6 font-weight-bold text-muted mb-2">Peraturan & Ketertiban:</h4>
-                            <ul class="rules-list">
-                                {% for r in kost.rules %}
-                                <li><i class="fas fa-info-circle text-primary mr-1"></i> {{ r }}</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Sidebar Right Column (Sticky) -->
-            <div class="detail-sidebar-col">
-                
-                <!-- Pricing & Booking Card -->
-                <div class="card detail-action-card sticky-sidebar p-4 mb-4">
-                    <div class="price-header mb-3">
-                        <span class="text-muted text-small d-block">Harga Sewa Bulanan</span>
-                        <div class="detail-price-main">
-                            <span class="price-num">{{ kost.price_display }}</span>
-                            <span class="price-unit">/ bulan</span>
-                        </div>
-                        <div class="deposit-note text-small text-muted mt-1">
-                            Deposit Awal: <strong>{{ kost.deposit_display }}</strong> (dapat dikembalikan)
+                        <div class="dt-status-row">
+                            <span>Kamar kosong</span>
+                            <strong>{% if kost.room_available == 0 %}0{% else %}{{ kost.room_available|default:"2" }}{% endif %} kamar</strong>
                         </div>
                     </div>
 
-                    <!-- SPK Match Highlight -->
-                    <div class="spk-score-card mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="font-weight-600">Skor Kecocokan SPK:</span>
-                            <span class="score-badge-large">{{ kost.score }}% Skor Cocok</span>
-                        </div>
-                        <div class="progress-bar-container mb-3">
-                            <div class="progress-bar-fill" style="width: {{ kost.score }}%;"></div>
-                        </div>
-
-                        <!-- Score breakdown table with all 5 criteria + total -->
-                        <div class="score-breakdown-table text-small">
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kesesuaian Harga</span>
-                                <strong>{{ kost.scores.harga }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kelengkapan Fasilitas</span>
-                                <strong>{{ kost.scores.fasilitas }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Kedekatan Jarak</span>
-                                <strong>{{ kost.scores.jarak }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Tingkat Keamanan</span>
-                                <strong>{{ kost.scores.keamanan }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between py-1 border-bottom">
-                                <span>Rating &amp; Kebersihan</span>
-                                <strong>{{ kost.scores.rating }}%</strong>
-                            </div>
-                            <div class="d-flex justify-content-between pt-2 font-weight-bold text-primary">
-                                <span>Total Skor Rekomendasi</span>
-                                <span>{{ kost.score }}.0%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Primary Actions Stack -->
-                    <div class="action-buttons-stack">
-                        <a href="https://wa.me/6281234567890?text=Halo%20{{ kost.owner_name|urlencode }},%20saya%20mahasiswa%20UKRIDA%20tertarik%20dengan%20kost%20{{ kost.name|urlencode }}" target="_blank" class="btn btn-success btn-block btn-lg mb-2">
-                            <i class="fab fa-whatsapp mr-2"></i> Hubungi Pemilik Kost
+                    <div class="dt-actions">
+                        {% with phone=kost.owner.profile.phone_number|default:""|cut:" "|cut:"-"|cut:"+" %}
+                        {% if is_db_kost and phone %}
+                        <a href="https://wa.me/{% if phone|slice:':1' == '0' %}62{{ phone|slice:'1:' }}{% else %}{{ phone }}{% endif %}?text=Halo%20Pemilik%20Kost%2C%20saya%20tertarik%20dengan%20listing%20{{ kost.name|urlencode }}%20di%20U-Kost.%20Apakah%20masih%20tersedia%3F" target="_blank" rel="noopener noreferrer" class="dt-btn dt-btn-wa dt-btn-block">
+                            <i class="fab fa-whatsapp" aria-hidden="true"></i> Hubungi pemilik kost
                         </a>
-                        
-                        <div class="btn-group-row d-flex gap-2 mb-2">
-                            <button class="btn btn-outline-primary btn-block btn-favorite" data-action="toggle-favorite" data-id="{{ kost.id }}">
-                                <i class="far fa-heart mr-1"></i> Simpan
+                        {% else %}
+                        <span class="dt-btn dt-btn-disabled dt-btn-block" aria-disabled="true">
+                            <i class="fab fa-whatsapp" aria-hidden="true"></i> Kontak pemilik belum tersedia
+                        </span>
+                        {% endif %}
+                        {% endwith %}
+
+                        <div class="dt-actions-row">
+                            <button type="button" class="dt-btn dt-btn-ghost {% if is_favorite %}is-active{% endif %}" id="detailFavBtn" data-kost-id="{{ kost.id }}" aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}">
+                                <i class="{% if is_favorite %}fas{% else %}far{% endif %} fa-heart" aria-hidden="true"></i> <span>Favorit</span>
                             </button>
-                            <button class="btn btn-outline-secondary btn-block btn-compare" data-action="toggle-compare" data-id="{{ kost.id }}">
-                                <i class="fas fa-columns mr-1"></i> Bandingkan
+                            <button type="button" class="dt-btn dt-btn-ghost" id="detailCmpBtn" data-kost-id="{{ kost.id }}">
+                                <i class="fas fa-columns" aria-hidden="true"></i> <span>Bandingkan</span>
                             </button>
-                        </div>
-
-                        <button class="btn btn-outline-info btn-block" id="btnShareKost">
-                            <i class="fas fa-share-alt mr-1"></i> Bagikan Kost
-                        </button>
-                    </div>
-
-                    <!-- Owner Profile -->
-                    <div class="owner-contact-box mt-4 pt-3 border-top">
-                        <div class="d-flex align-items-center">
-                            <div class="owner-avatar mr-3">
-                                <i class="fas fa-user-tie fa-2x text-primary"></i>
-                            </div>
-                            <div>
-                                <small class="text-muted d-block">Pengelola / Pemilik Kost:</small>
-                                <strong>{{ kost.owner_name }}</strong>
-                                <div class="text-small text-muted">{{ kost.owner_phone }}</div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <!-- Similar Kost Section -->
-        <div class="similar-kost-section mt-5">
-            <h2 class="h4 font-weight-bold mb-4">Kost Serupa di Sekitar Area</h2>
-            <div class="kost-grid">
-                {% for sk in similar_kost %}
-                <div class="kost-card">
-                    <div class="kost-card-img-wrapper">
-                        <div class="kost-card-img-placeholder">
-                            <i class="fas fa-home fa-3x text-muted"></i>
-                        </div>
-                        <span class="badge-type">{{ sk.room_type }}</span>
-                        <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ sk.id }}">
-                            <i class="far fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="kost-card-body">
-                        <div class="kost-card-score-row">
-                            <span class="match-score"><span class="score-num">{{ sk.score }}%</span> Cocok</span>
-                            <span class="kost-rating"><i class="fas fa-star text-accent"></i> {{ sk.rating }}</span>
-                        </div>
-                        <h3 class="kost-card-title"><a href="{% url 'detail_kost' sk.id %}">{{ sk.name }}</a></h3>
-                        <p class="kost-card-location"><i class="fas fa-map-marker-alt text-primary"></i> {{ sk.distance }} km dari UKRIDA</p>
-                        <div class="kost-card-footer">
-                            <div class="kost-price">
-                                <span class="price-amount">{{ sk.price_display }}</span>
-                            </div>
-                            <a href="{% url 'detail_kost' sk.id %}" class="btn btn-primary btn-sm">Detail</a>
                         </div>
                     </div>
                 </div>
-                {% endfor %}
-            </div>
-        </div>
 
+                <div class="dt-card">
+                    <div class="dt-owner">
+                        <div class="dt-owner-avatar"><i class="fas fa-user-shield" aria-hidden="true"></i></div>
+                        <div style="min-width: 0;">
+                            <div class="dt-owner-name">
+                                {% if is_db_kost and kost.owner %}{{ kost.owner.get_full_name|default:kost.owner.username }}{% else %}{{ kost.owner_name|default:"Pengelola Kost" }}{% endif %}
+                            </div>
+                            <small>Pemilik terverifikasi UKRIDA</small>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+
+        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if compare_state %}{{ compare_state|json_script:"compare-state" }}{% endif %}
 <script>
+// Isi awal daftar bandingkan dari server agar tombol dan badge langsung benar
+(function () {
+    const el = document.getElementById('compare-state');
+    if (!el || !window.UKostCompare) return;
+    try { window.UKostCompare.init(JSON.parse(el.textContent)); } catch (e) { /* diisi lewat refresh() */ }
+})();
+
+const CSRF_TOKEN = '{{ csrf_token }}';
+
+const notifyUser = (msg, type = 'info') => {
+    if (window.Toast && typeof window.Toast.show === 'function') {
+        window.Toast.show(msg, type);
+    } else if (type === 'warning') {
+        alert(msg);
+    }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
-    // Share Button
-    const shareBtn = document.getElementById('btnShareKost');
-    if (shareBtn) {
-        shareBtn.addEventListener('click', () => {
-            if (navigator.share) {
-                navigator.share({
-                    title: '{{ kost.name }} - U Kost',
-                    text: 'Lihat rekomendasi kost {{ kost.name }} di sekitar kampus UKRIDA dengan skor SPK {{ kost.score }}%',
-                    url: window.location.href,
-                }).catch(() => {});
-            } else {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    Toast.show('Tautan kost berhasil disalin ke clipboard!', 'success');
-                }).catch(() => {
-                    Toast.show('Bagikan URL: ' + window.location.href, 'info');
-                });
-            }
+
+    /* ---------- Peta ---------- */
+
+    const mapEl = document.getElementById('kostDetailMap');
+    if (mapEl && typeof L !== 'undefined') {
+        const lat = {{ kost.latitude|default:"-6.1702"|unlocalize }};
+        const lng = {{ kost.longitude|default:"106.7825"|unlocalize }};
+
+        const map = L.map(mapEl).setView([lat, lng], 16);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        // Isi popup dibuat sebagai teks agar nama atau alamat tidak dibaca sebagai HTML
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = "{{ kost.name|escapejs }}";
+        popup.append(title, document.createElement('br'), document.createTextNode("{{ kost.address_details|default:kost.location|escapejs }}"));
+
+        L.marker([lat, lng]).addTo(map).bindPopup(popup).openPopup();
+    }
+
+    /* ---------- Favorit ---------- */
+
+    const favBtn = document.getElementById('detailFavBtn');
+    if (favBtn) {
+        favBtn.addEventListener('click', () => {
+            fetch('/api/favorite/' + favBtn.dataset.kostId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': CSRF_TOKEN,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                if (data.status !== 'success') throw new Error('Gagal');
+                const icon = favBtn.querySelector('i');
+                favBtn.classList.toggle('is-active', !!data.is_favorite);
+                favBtn.setAttribute('aria-pressed', String(!!data.is_favorite));
+                icon.classList.toggle('fas', !!data.is_favorite);
+                icon.classList.toggle('far', !data.is_favorite);
+                notifyUser(data.message, data.is_favorite ? 'success' : 'info');
+            })
+            .catch(err => {
+                console.error('Gagal mengubah favorit:', err);
+                notifyUser('Favorit belum tersimpan. Coba lagi atau masuk ke akunmu.', 'warning');
+            });
         });
+    }
+
+    /* ---------- Bandingkan (tersimpan di session lewat UKostCompare) ---------- */
+
+    const cmpBtn = document.getElementById('detailCmpBtn');
+    if (cmpBtn && window.UKostCompare) {
+        const label = cmpBtn.querySelector('span');
+        const icon = cmpBtn.querySelector('i');
+        let added = false;
+
+        window.UKostCompare.onChange(info => {
+            added = info.ids.includes(String(cmpBtn.dataset.kostId));
+            cmpBtn.classList.toggle('is-active', added);
+            cmpBtn.setAttribute('aria-disabled', String(info.full && !added));
+            label.textContent = added ? 'Lihat perbandingan' : (info.full ? 'Slot penuh (' + info.count + '/' + info.max + ')' : 'Bandingkan');
+            icon.className = added ? 'fas fa-check' : 'fas fa-columns';
+        });
+
+        // Tombol yang sama: tambah dulu, lalu menjadi pintasan ke halaman Bandingkan
+        cmpBtn.addEventListener('click', () => {
+            if (added) {
+                window.location.href = "{% url 'bandingkan' %}";
+                return;
+            }
+            window.UKostCompare.add(cmpBtn.dataset.kostId);
+        });
+
+        // Status awal dari server
+        const first = window.UKostCompare.snapshot();
+        added = first.ids.includes(String(cmpBtn.dataset.kostId));
+        cmpBtn.classList.toggle('is-active', added);
+        label.textContent = added ? 'Lihat perbandingan' : (first.full ? 'Slot penuh (' + first.count + '/' + first.max + ')' : 'Bandingkan');
+        icon.className = added ? 'fas fa-check' : 'fas fa-columns';
     }
 });
 </script>

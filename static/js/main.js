@@ -69,6 +69,7 @@ const Storage = {
     saveCompareList(list) {
         localStorage.setItem(this.COMPARE_KEY, JSON.stringify(list.map(String)));
         App.updateBadges();
+        App.highlightActiveCompares();
     },
 
     addToCompare(kostId) {
@@ -230,6 +231,7 @@ const App = {
         this.setupGlobalButtons();
         this.setupRangeSliders();
         this.highlightActiveFavorites();
+        this.highlightActiveCompares();
     },
 
     setupNavigation() {
@@ -358,6 +360,15 @@ const App = {
         });
     },
 
+    highlightActiveCompares() {
+        const compares = Storage.getCompareList();
+        document.querySelectorAll('.btn-compare, [data-action="toggle-compare"]').forEach(btn => {
+            const id = String(btn.dataset.kostId || btn.dataset.id);
+            const isComp = compares.includes(id);
+            btn.classList.toggle('active', isComp);
+        });
+    },
+
     setupRangeSliders() {
         document.querySelectorAll('input[type="range"]').forEach(slider => {
             const display = document.getElementById(slider.id + '_display') ||
@@ -368,7 +379,7 @@ const App = {
                     if (slider.dataset.format === 'currency') {
                         display.textContent = 'Rp' + val.toLocaleString('id-ID');
                     } else if (slider.dataset.format === 'distance') {
-                        display.textContent = val.toFixed(1) + ' km';
+                        display.textContent = (val >= 100 ? (val / 1000).toFixed(1) : val.toFixed(1)) + ' km';
                     } else {
                         display.textContent = val;
                     }

@@ -1,109 +1,197 @@
 from django.contrib import admin
-from unfold.sites import UnfoldAdminSite
-from django.contrib.auth.models import User, Group
-from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
+from django.contrib.auth.forms import ReadOnlyPasswordHashField, UserCreationForm
+from django.contrib.auth.models import Group
+from django import forms
 from unfold.admin import ModelAdmin, TabularInline
+
 from .models import (
-    University,
-    Faculty,
-    StudyProgram,
-    UserDetail,
-    Kost,
-    Facility,
-    KostPromotion,
-    KostFacility,
     Cluster,
-    Policy,
+    Facility,
+    Faculty,
+    Kost,
+    KostFacility,
     KostPolicy,
+    KostPromotion,
+    Policy,
+    StudyProgram,
+    University,
+    User,
 )
+
+
+class CustomUserCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("nim", "email", "first_name", "last_name", "role")
+
+
+class CustomUserChangeForm(forms.ModelForm):
+    password = ReadOnlyPasswordHashField(
+        label="Password",
+        help_text=(
+            "Password tidak disimpan dalam bentuk teks biasa. "
+            "Ubah password melalui halaman ubah password bawaan Django jika diperlukan."
+        ),
+    )
+
+    class Meta:
+        model = User
+        fields = "__all__"
+
+    def clean_password(self):
+        return self.initial.get("password")
+
 
 class KostFacilityInline(TabularInline):
     model = KostFacility
     extra = 1
     autocomplete_fields = ["facility"]
 
+
 class KostPolicyInline(TabularInline):
     model = KostPolicy
     extra = 1
     autocomplete_fields = ["policy"]
 
+
 class KostPromotionInline(TabularInline):
     model = KostPromotion
     extra = 1
 
-class FacultyInline(TabularInline):
-    model = Faculty
-    extra = 1
 
 class StudyProgramInline(TabularInline):
     model = StudyProgram
     extra = 1
 
-# Register your models here.
-admin.site.unregister(User)
+
 admin.site.unregister(Group)
 
+
 @admin.register(User)
-class UserAdmin(BaseUserAdmin, ModelAdmin):
-    list_display = ("username", "email", "first_name", "last_name", "is_superuser", "is_staff", "is_active")
-    list_filter = ("is_staff", "is_superuser", "is_active")
-    search_fields = ("username", "first_name", "last_name", "email")
+class UserAdmin(ModelAdmin):
+    form = CustomUserChangeForm
+    add_form = CustomUserCreationForm
+    ordering = ("nim",)
+    list_display = (
+        "nim",
+        "email",
+        "first_name",
+        "last_name",
+        "role",
+        "university",
+        "is_staff",
+        "is_active",
+    )
+    list_filter = ("role", "university", "is_staff", "is_superuser", "is_active")
+    search_fields = ("nim", "first_name", "last_name", "email", "phone_number")
+    fieldsets = (
+        (None, {"fields": ("nim", "password")}),
+        (
+            "Personal info",
+            {
+                "fields": (
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "phone_number",
+                    "role",
+                    "university",
+                    "faculty",
+                    "study_program",
+                )
+            },
+        ),
+        (
+            "Permissions",
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
+        ("Important dates", {"fields": ("last_login", "date_joined")}),
+    )
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "nim",
+                    "email",
+                    "first_name",
+                    "last_name",
+                    "role",
+                    "password1",
+                    "password2",
+                ),
+            },
+        ),
+    )
+
 
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, ModelAdmin):
     pass
 
+
 @admin.register(Kost)
 class KostAdmin(ModelAdmin):
-    list_display = ("name", "gender_type", "room_size", "electricity_type", "price", "location", "waiting_list", "deposit")
+    list_display = (
+        "name",
+        "owner",
+        "gender_type",
+        "price",
+        "room_available",
+        "room_total",
+        "location",
+        "waiting_list",
+        "deposit",
+    )
     list_filter = ("gender_type", "electricity_type", "waiting_list", "deposit")
-    search_fields = ("name", "location")
+    search_fields = ("name", "location", "address_details")
     inlines = [
-        KostFacilityInline, 
+        KostFacilityInline,
         KostPolicyInline,
-        KostPromotionInline
-        ]
+        KostPromotionInline,
+    ]
 
 
-@admin.register(UserDetail)
-class UserDetailAdmin(ModelAdmin):
-    list_display = ('nim', 'university', 'faculty')
-    search_fields = ('nim', 'user__first_name', 'user__last_name')
-    def formfield_for_foreignkey(self, db_field, request, **kwargs):
-        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
-        if db_field.name == 'user':
-            field.label_from_instance = (
-                lambda u: f"{u.username} - {u.get_full_name() or '(tanpa nama)'}"
-            )
-        return field
-       
+@admin.register(Facility)
+class FacilityAdmin(ModelAdmin):
+    list_display = ("name", "facility_type")
+    list_filter = ("facility_type",)
+    search_fields = ("name",)
+
+
 @admin.register(StudyProgram)
 class StudyProgramAdmin(ModelAdmin):
     list_display = ("name", "faculty")
     list_filter = ("faculty",)
-    search_fields = ("name", "faculty__name",)
+    search_fields = ("name", "faculty__name")
+
 
 @admin.register(University)
 class UniversityAdmin(ModelAdmin):
     list_display = ("name", "location", "address_detail")
     search_fields = ("name", "location")
-    # inlines = [FacultyInline]
+
 
 @admin.register(Faculty)
 class FacultyAdmin(ModelAdmin):
-    list_display = ("name", )
+    list_display = ("name",)
     inlines = [StudyProgramInline]
 
-@admin.register(Facility)
-class FacilityAdmin(ModelAdmin):
-    list_display = ("name", "facility_type")
-    list_filter = ("facility_type", )
-    search_fields = ("name",)
 
 @admin.register(Cluster)
 class ClusterAdmin(ModelAdmin):
-    list_display = ("cluster", )
+    list_display = ("cluster",)
+
 
 @admin.register(Policy)
 class PolicyAdmin(ModelAdmin):

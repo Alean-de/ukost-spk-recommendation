@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kelola Listing Kost Saya{% endblock %}
+{% block nav_owner_list %}active{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/owner.css' %}">
+<style>
+/* Paginasi daftar listing. Warna dibaca dari --primary-* di static/css/style.css */
+.ow-pgn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding: 0.9rem 1rem;
+    border-top: 1px solid #e1e7ef;
+}
+
+.ow-pgn-info { margin: 0; font-size: 0.85rem; color: #5f6b77; }
+.ow-pgn-info strong { color: #17212b; font-variant-numeric: tabular-nums; }
+.ow-pgn-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
+
+.ow-pg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #3b4753;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+a.ow-pg:hover { background: #f5f8fc; border-color: #c8d2df; color: #17212b; text-decoration: none; }
+.ow-pg.active { background: var(--primary-500, #2563eb); border-color: var(--primary-500, #2563eb); color: #ffffff; }
+.ow-pg.disabled { color: #b6c0ca; cursor: not-allowed; }
+.ow-pg-step { padding: 0 0.8rem; border-color: #c8d2df; background: #ffffff; }
+.ow-pg-gap { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; color: #5f6b77; }
+.ow-pg:focus-visible { outline: 2px solid var(--primary-500, #2563eb); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+    .ow-pgn { justify-content: center; }
+    .ow-pgn-info { width: 100%; text-align: center; }
+    .ow-pg-num:not(.active), .ow-pg-gap { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ow-page">
+    <div class="container">
+
+        <div class="ow-head">
+            <div>
+                <a href="{% url 'owner_dashboard' %}" class="ow-back"><i class="fas fa-arrow-left"></i> Kembali ke dashboard</a>
+                <h1 class="ow-title">Semua listing kost saya</h1>
+            </div>
+            <a href="{% url 'owner_kost_create' %}" class="ow-btn ow-btn-primary">
+                <i class="fas fa-plus"></i> Tambah kost baru
+            </a>
+        </div>
+
+        <div class="ow-filter">
+            <nav class="ow-chips" aria-label="Filter status">
+                <a href="{% url 'owner_kost_list' %}?status=all" class="ow-chip {% if status_filter == 'all' or not status_filter %}active{% endif %}">Semua</a>
+                <a href="{% url 'owner_kost_list' %}?status=disetujui" class="ow-chip {% if status_filter == 'disetujui' %}active{% endif %}">Aktif / disetujui</a>
+                <a href="{% url 'owner_kost_list' %}?status=menunggu" class="ow-chip {% if status_filter == 'menunggu' %}active{% endif %}">Menunggu verifikasi</a>
+                <a href="{% url 'owner_kost_list' %}?status=revisi" class="ow-chip {% if status_filter == 'revisi' %}active{% endif %}">Perlu revisi</a>
+                <a href="{% url 'owner_kost_list' %}?status=nonaktif" class="ow-chip {% if status_filter == 'nonaktif' %}active{% endif %}">Nonaktif</a>
+                <a href="{% url 'owner_kost_list' %}?status=draft" class="ow-chip {% if status_filter == 'draft' %}active{% endif %}">Draft</a>
+            </nav>
+
+            <form method="GET" action="{% url 'owner_kost_list' %}" class="ow-search" role="search">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="q" value="{{ search_q }}" placeholder="Cari nama kost" aria-label="Cari nama kost">
+                <button type="submit" class="ow-btn ow-btn-ghost" aria-label="Cari"><i class="fas fa-search"></i></button>
+            </form>
+        </div>
+
+        <div class="ow-card">
+            <div class="ow-table-wrap">
+                <table class="ow-table">
+                    <thead>
+                        <tr>
+                            <th>Foto</th>
+                            <th>Nama kost</th>
+                            <th>Wilayah dan alamat</th>
+                            <th>Tipe dan kamar</th>
+                            <th>Harga sewa</th>
+                            <th>Status verifikasi</th>
+                            <th class="end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in kosts %}
+                        <tr>
+                            <td><img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy"></td>
+                            <td>
+                                <span class="ow-name">{{ k.name }}</span>
+                                <span class="ow-meta">ID {{ k.id }}</span>
+                            </td>
+                            <td>
+                                <span class="ow-name">{{ k.location }}</span>
+                                <span class="ow-meta ow-clip" title="{{ k.address_details }}">{{ k.address_details }}</span>
+                            </td>
+                            <td>
+                                <span class="ow-tag">{{ k.get_gender_type_display }}</span>
+                                <span class="ow-meta">Sisa {{ k.room_available }} dari {{ k.room_total }} kamar</span>
+                            </td>
+                            <td>
+                                <span class="ow-price">{{ k.formatted_price }}</span>
+                                <span class="ow-meta">per bulan</span>
+                            </td>
+                            <td>
+                                <span class="badge {{ k.status_badge_class }}">{{ k.get_status_display }}</span>
+                                {% if k.status == 'revisi' and k.owner_notes %}
+                                <p class="ow-rev"><strong>Catatan admin:</strong> {{ k.owner_notes }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="end">
+                                <div class="ow-acts">
+                                    <a href="{% url 'detail_kost' k.id %}" target="_blank" rel="noopener" class="ow-ic" title="Pratinjau listing" aria-label="Pratinjau {{ k.name }}"><i class="fas fa-eye"></i></a>
+                                    <a href="{% url 'owner_kost_edit' k.id %}" class="ow-ic" title="Edit listing" aria-label="Edit {{ k.name }}"><i class="fas fa-edit"></i></a>
+                                    <a href="{% url 'owner_kost_toggle_status' k.id %}" class="ow-ic" title="Aktifkan atau nonaktifkan" aria-label="Ubah status {{ k.name }}"><i class="fas fa-power-off"></i></a>
+                                    <a href="{% url 'owner_kost_delete' k.id %}" class="ow-ic danger" title="Hapus listing" aria-label="Hapus {{ k.name }}"
+                                       data-confirm="Hapus listing ini? Data yang dihapus tidak bisa dipulihkan."><i class="fas fa-trash-alt"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="ow-empty">
+                                    <h3>Tidak ada listing yang sesuai</h3>
+                                    <p>Belum ada kost dengan filter ini.</p>
+                                    <a href="{% url 'owner_kost_create' %}" class="ow-btn ow-btn-primary"><i class="fas fa-plus"></i> Tambah kost</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj and page_obj.paginator.count %}
+            <div class="ow-pgn">
+                <p class="ow-pgn-info">
+                    Menampilkan <strong>{{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</strong>
+                    dari <strong>{{ page_obj.paginator.count }}</strong> listing
+                </p>
+
+                {% if page_obj.paginator.num_pages > 1 %}
+                <nav class="ow-pgn-nav" aria-label="Halaman daftar listing">
+                    {% if page_obj.has_previous %}
+                    <a class="ow-pg ow-pg-step" href="?status={{ status_filter|default:'all'|urlencode }}&q={{ search_q|urlencode }}&page={{ page_obj.previous_page_number }}" rel="prev">
+                        <i class="fas fa-chevron-left"></i> Sebelumnya
+                    </a>
+                    {% else %}
+                    <span class="ow-pg ow-pg-step disabled" aria-disabled="true"><i class="fas fa-chevron-left"></i> Sebelumnya</span>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if num == page_obj.number %}
+                            <span class="ow-pg ow-pg-num active" aria-current="page">{{ num }}</span>
+                        {% elif num == 1 or num == page_obj.paginator.num_pages or num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <a class="ow-pg ow-pg-num" href="?status={{ status_filter|default:'all'|urlencode }}&q={{ search_q|urlencode }}&page={{ num }}" aria-label="Halaman {{ num }}">{{ num }}</a>
+                        {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+                            <span class="ow-pg-gap" aria-hidden="true">&hellip;</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <a class="ow-pg ow-pg-step" href="?status={{ status_filter|default:'all'|urlencode }}&q={{ search_q|urlencode }}&page={{ page_obj.next_page_number }}" rel="next">
+                        Berikutnya <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% else %}
+                    <span class="ow-pg ow-pg-step disabled" aria-disabled="true">Berikutnya <i class="fas fa-chevron-right"></i></span>
+                    {% endif %}
+                </nav>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/owner.js' %}" defer></script>
+{% endblock %}

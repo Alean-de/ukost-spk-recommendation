@@ -5,28 +5,19 @@ from .constants import PRIORITY_CRITERIA, CRITERIA_BASE_WEIGHTS
 
 
 def apply_hard_filters(campus_id, room_type=None, min_price=None, max_distance=None, mandatory_facilities=None):
-    """
-    Melakukan query penyaringan awal di database (Hard Filter).
-    - room_type: sesuai gender pilihan (kecuali 'Semua')
-    - min_price: harga minimal (kost di bawah harga ini tidak ditampilkan)
-    - max_distance: jarak maksimal dalam meter (kost di atas jarak ini tidak ditampilkan)
-    """
     filters = Q()
 
-    # 1. Hard Filter tipe kamar / gender
     if room_type and room_type not in ['Semua', 'Campur/Bebas']:
         filters &= Q(gender_type=room_type)
 
-    # 2. Hard Filter harga minimal (price >= min_price)
     if min_price:
         clean_price = str(min_price).replace('.', '').replace(',', '').strip()
         if clean_price.isdigit():
             filters &= Q(price__gte=float(clean_price))
 
-    # 3. Hard Filter jarak maksimal (distance <= max_distance)
     if max_distance:
         dist_val = float(str(max_distance).replace(',', '.'))
-        if dist_val < 100:  # antisipasi jika slider mengirim satuan km
+        if dist_val < 100:
             dist_val *= 1000
         if str(campus_id) == '2':
             filters &= Q(distance_to_campus_2__lte=dist_val)
@@ -35,26 +26,31 @@ def apply_hard_filters(campus_id, room_type=None, min_price=None, max_distance=N
 
     queryset = Kost.objects.filter(filters)
 
-    # 4. Filter fasilitas wajib (dengan fallback jika data fasilitas di DB belum lengkap)
-    if mandatory_facilities:
-        filtered_with_fac = queryset
-        for fac_id in mandatory_facilities:
-            filtered_with_fac = filtered_with_fac.filter(kost_facilities__facility_id=fac_id)
-        if filtered_with_fac.exists():
-            queryset = filtered_with_fac
+    selected_ids = [int(fid) for fid in (mandatory_facilities or []) if str(fid).isdigit()]
+    for fac_id in selected_ids:
+        queryset = queryset.filter(kost_facilities__facility_id=fac_id)
 
     return queryset.distinct()
 
-def calculate_facility_score(kost_facility_ids, all_facility_ids):
+
+def calculate_facility_score(kost_facility_ids, all_facility_ids, selected_facility_ids=None):
+    owned_set = set(kost_facility_ids)
+    selected_set = {int(fid) for fid in (selected_facility_ids or []) if str(fid).isdigit()}
+
+    if selected_set:
+        matched = len(owned_set & selected_set)
+        return (matched / len(selected_set)) * 100.0
+
     if not all_facility_ids:
         return 50.0
-    owned = set(kost_facility_ids) & set(all_facility_ids)
-    if not owned:
-        return 10.0  # Skor dasar minimal agar tidak memicu pembagian nol
-    return (len(owned) / len(all_facility_ids)) * 100.0
+
+    owned_all = owned_set & set(all_facility_ids)
+    if not owned_all:
+        return 10.0
+    return (len(owned_all) / len(all_facility_ids)) * 100.0
 
 
-def calculate_topsis(kost, user_priorities, univ_id=None):
+def calculate_topsis(kost, user_priorities, univ_id=None, selected_facility_ids=None):
     if not kost:
         return []
 
@@ -66,13 +62,12 @@ def calculate_topsis(kost, user_priorities, univ_id=None):
 
     criteria_keys = ['harga', 'jarak', 'fasilitas', 'luas_kamar']
     criteria_types = {
-        'harga': -1,      # Cost (semakin murah semakin baik)
-        'jarak': -1,      # Cost (semakin dekat semakin baik)
-        'fasilitas': 1,   # Benefit (semakin lengkap semakin baik)
-        'luas_kamar': 1,  # Benefit (semakin luas semakin baik)
+        'harga': -1,
+        'jarak': -1,
+        'fasilitas': 1,
+        'luas_kamar': 1,
     }
 
-    # Normalisasi Bobot
     raw = np.array([
         CRITERIA_BASE_WEIGHTS[k] * user_priorities.get(k, 3)
         for k in criteria_keys
@@ -81,20 +76,17 @@ def calculate_topsis(kost, user_priorities, univ_id=None):
         raw = np.ones(len(criteria_keys))
     weights = raw / raw.sum()
 
-    # Fallback aman jika ada kost dengan room_size bernilai None/0
     valid_sizes = [float(k.room_size) for k in kost_list if k.room_size and k.room_size > 0]
     default_room_size = sum(valid_sizes) / len(valid_sizes) if valid_sizes else 9.0
 
-    # Pembentukan Matriks Keputusan (X) ukuran N x 4
     matrix = []
     security_scores = []
     for k in kost_list:
         dist_val = k.distance_to_campus_2 if str(univ_id) == '2' else k.distance_to_campus_1
         kost_fac_ids = list(k.kost_facilities.values_list('facility_id', flat=True))
-        fac_score = calculate_facility_score(kost_fac_ids, all_facility_ids)
+        fac_score = calculate_facility_score(kost_fac_ids, all_facility_ids, selected_facility_ids)
         room_size_val = float(k.room_size) if (k.room_size and k.room_size > 0) else default_room_size
 
-        # Sub-skor keamanan (berdasarkan fasilitas bertipe 'Keamanan')
         if security_facility_ids:
             owned_sec = len(set(kost_fac_ids) & security_facility_ids)
             sec_score = round((owned_sec / len(security_facility_ids)) * 100)
@@ -138,7 +130,6 @@ def calculate_topsis(kost, user_priorities, univ_id=None):
     if num_houses == 1:
         V = np.array([1.0])
 
-    # Pengurutan Rangking
     min_price = X[:, 0].min()
     min_dist = X[:, 1].min()
     max_size = X[:, 3].max()

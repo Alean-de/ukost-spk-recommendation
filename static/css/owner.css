@@ -1,0 +1,179 @@
+/* ==========================================================
+   U-KOST  |  Area Pemilik Kost (dashboard, daftar listing, form)
+   Mengikuti sistem desain beranda (hm-*). Prefix: ow-
+   ========================================================== */
+
+.ow-page {
+    --ow-ink: #17212b;
+    --ow-muted: #5f6b77;
+    --ow-line: #e1e7ef;
+    --ow-line-strong: #c8d2df;
+    --ow-canvas: #f5f8fc;
+    --ow-surface: #ffffff;
+    --ow-primary: var(--primary-500, #2563eb);
+    --ow-primary-deep: var(--primary-700, #1e3a8a);
+    --ow-primary-soft: var(--primary-50, #eff6ff);
+    --ow-warn: #b42318;
+    --ow-warn-soft: #fdf1ef;
+    --ow-amber-soft: #fffaeb;
+    --ow-amber-line: #fedf89;
+    --ow-amber-ink: #93370d;
+    --ow-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--ow-ink);
+    line-height: 1.55;
+    background: var(--ow-canvas);
+    min-height: calc(100vh - 64px);
+    padding: 2rem 0 3.5rem;
+}
+
+.ow-page *:focus-visible { outline: 2px solid var(--ow-primary); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.ow-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
+.ow-back { display: inline-block; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--ow-muted); text-decoration: none; }
+.ow-back:hover { color: var(--ow-primary-deep); text-decoration: underline; }
+.ow-title { font-family: var(--ow-display); font-size: clamp(1.4rem, 2.6vw, 1.85rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--ow-ink); margin: 0 0 0.25rem 0; }
+.ow-sub { margin: 0; color: var(--ow-muted); font-size: 0.95rem; }
+
+/* ---------- Tombol ---------- */
+.ow-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    padding: 0.6rem 1.15rem; border-radius: 10px; border: 1px solid transparent;
+    font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ow-btn-block { width: 100%; }
+.ow-btn-primary { background: var(--ow-primary); color: #ffffff; }
+.ow-btn-primary:hover { background: var(--ow-primary-deep); color: #ffffff; text-decoration: none; }
+.ow-btn-ghost { background: var(--ow-surface); color: var(--ow-ink); border-color: var(--ow-line-strong); }
+.ow-btn-ghost:hover { background: var(--ow-canvas); color: var(--ow-ink); text-decoration: none; }
+
+.ow-ic {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--ow-line-strong);
+    background: var(--ow-surface); color: #3b4753; font-size: 0.85rem; text-decoration: none; cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ow-ic:hover { background: var(--ow-primary-soft); border-color: var(--ow-primary); color: var(--ow-primary-deep); text-decoration: none; }
+.ow-ic.danger:hover { background: var(--ow-warn-soft); border-color: var(--ow-warn); color: var(--ow-warn); }
+.ow-acts { display: inline-flex; gap: 0.35rem; }
+
+/* ---------- Ringkasan (dashboard) ---------- */
+.ow-stats { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--ow-surface); border: 1px solid var(--ow-line); border-radius: 16px; overflow: hidden; margin-bottom: 1.5rem; }
+.ow-stat { padding: 1rem 1.25rem; border-right: 1px solid var(--ow-line); }
+.ow-stat:last-child { border-right: 0; }
+.ow-stat span { display: block; font-size: 0.85rem; font-weight: 600; color: var(--ow-muted); }
+.ow-stat strong { display: block; font-family: var(--ow-display); font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+
+/* ---------- Kartu & tabel ---------- */
+.ow-card { background: var(--ow-surface); border: 1px solid var(--ow-line); border-radius: 16px; overflow: hidden; }
+.ow-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--ow-line); }
+.ow-card-head h2 { font-family: var(--ow-display); font-size: 1.1rem; font-weight: 700; margin: 0; }
+.ow-link { font-weight: 600; font-size: 0.9rem; color: var(--ow-primary); text-decoration: none; }
+.ow-link:hover { color: var(--ow-primary-deep); text-decoration: underline; }
+
+.ow-table-wrap { overflow-x: auto; }
+.ow-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 760px; }
+.ow-table th { padding: 0.7rem 1rem; text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--ow-muted); background: var(--ow-canvas); border-bottom: 1px solid var(--ow-line); white-space: nowrap; }
+.ow-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--ow-line); vertical-align: middle; }
+.ow-table tbody tr:last-child td { border-bottom: 0; }
+.ow-table tbody tr:hover td { background: #fafcfe; }
+.ow-table .end { text-align: right; }
+.ow-table img { display: block; width: 68px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ow-line); }
+.ow-name { display: block; font-weight: 700; color: var(--ow-ink); }
+.ow-meta { display: block; font-size: 0.8rem; color: var(--ow-muted); }
+.ow-clip { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ow-price { font-family: var(--ow-display); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ow-tag { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 6px; background: var(--ow-canvas); border: 1px solid var(--ow-line); color: #3b4753; font-size: 0.78rem; font-weight: 600; }
+.ow-page .badge { padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
+.ow-rev { margin: 0.35rem 0 0 0; max-width: 200px; font-size: 0.8rem; color: var(--ow-warn); }
+.ow-empty { padding: 3rem 1rem; text-align: center; color: var(--ow-muted); }
+.ow-empty h3 { font-family: var(--ow-display); font-size: 1.1rem; color: var(--ow-ink); margin: 0 0 0.25rem 0; }
+.ow-empty p { margin: 0 0 1rem 0; }
+
+/* ---------- Filter (daftar listing) ---------- */
+.ow-filter { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.5rem; background: var(--ow-surface); border: 1px solid var(--ow-line); border-radius: 16px; padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; }
+.ow-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ow-chip { display: inline-flex; align-items: center; padding: 0.4rem 0.9rem; border-radius: 9999px; border: 1px solid var(--ow-line-strong); background: var(--ow-surface); color: #3b4753; font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.ow-chip:hover { background: var(--ow-primary-soft); border-color: var(--ow-primary); color: var(--ow-primary-deep); text-decoration: none; }
+.ow-chip.active { background: var(--ow-primary); border-color: var(--ow-primary); color: #ffffff; font-weight: 600; }
+.ow-search { display: flex; gap: 0.5rem; }
+.ow-page .ow-search input[type="text"] { width: 220px; padding: 0.55rem 0.85rem; border: 1px solid var(--ow-line-strong); border-radius: 10px; font: inherit; font-size: 0.9rem; }
+.ow-page .ow-search input[type="text"]:focus { outline: 0; border-color: var(--ow-primary); background: var(--ow-primary-soft); }
+
+/* ---------- Form listing ---------- */
+.ow-cols { display: grid; grid-template-columns: 7fr 5fr; gap: 1.5rem; align-items: start; }
+.ow-stack { display: grid; gap: 1.5rem; min-width: 0; }
+.ow-section { background: var(--ow-surface); border: 1px solid var(--ow-line); border-radius: 16px; padding: 1.4rem; }
+.ow-section h2 { font-family: var(--ow-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem 0; }
+.ow-section h3 { font-size: 0.9rem; font-weight: 700; margin: 0 0 0.6rem 0; }
+.ow-section-note { margin: -0.6rem 0 1rem 0; font-size: 0.875rem; color: var(--ow-muted); }
+.ow-grid { display: grid; gap: 1rem; }
+.ow-grid-2 { grid-template-columns: 1fr 1fr; }
+.ow-grid + .ow-grid, .ow-grid + .ow-field, .ow-field + .ow-grid, .ow-field + .ow-field { margin-top: 1rem; }
+
+.ow-field { min-width: 0; }
+.ow-label { display: block; font-size: 0.85rem; font-weight: 600; margin: 0 0 0.35rem 0; }
+.ow-req { color: var(--ow-warn); }
+.ow-hint { margin: 0.3rem 0 0 0; font-size: 0.8rem; color: var(--ow-muted); }
+.ow-error { margin: 0.3rem 0 0 0; font-size: 0.8rem; font-weight: 600; color: var(--ow-warn); }
+
+.ow-page .ow-field input:not([type="checkbox"]):not([type="file"]),
+.ow-page .ow-field select,
+.ow-page .ow-field textarea {
+    display: block; width: 100%; padding: 0.65rem 0.85rem;
+    border: 1px solid var(--ow-line-strong); border-radius: 10px; background: var(--ow-surface);
+    color: var(--ow-ink); font: inherit; font-size: 0.95rem; font-weight: 500; line-height: 1.3; box-shadow: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ow-page .ow-field textarea { min-height: 110px; line-height: 1.5; }
+.ow-page .ow-field input[type="file"] { display: block; width: 100%; padding: 0.5rem; border: 1px dashed var(--ow-line-strong); border-radius: 10px; background: var(--ow-canvas); font: inherit; font-size: 0.875rem; }
+.ow-page .ow-field input:focus, .ow-page .ow-field select:focus, .ow-page .ow-field textarea:focus { outline: 0; border-color: var(--ow-primary); background: var(--ow-primary-soft); }
+.ow-field.has-error input, .ow-field.has-error select, .ow-field.has-error textarea { border-color: var(--ow-warn); background: var(--ow-warn-soft); }
+
+.ow-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1rem; }
+.ow-check { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin: 0; }
+.ow-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--ow-primary); margin: 0; }
+
+.ow-facs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1.25rem; }
+.ow-facs:last-child { margin-bottom: 0; }
+.ow-fac { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.55rem 0.8rem; border: 1px solid var(--ow-line-strong); border-radius: 10px; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }
+.ow-fac:hover { background: var(--ow-canvas); }
+.ow-fac:has(input:checked) { background: var(--ow-primary-soft); border-color: var(--ow-primary); color: var(--ow-primary-deep); font-weight: 600; }
+.ow-fac input { accent-color: var(--ow-primary); margin: 0; }
+.ow-fac i { color: var(--ow-muted); width: 1rem; text-align: center; }
+
+#mapPicker { height: 280px; width: 100%; border-radius: 12px; border: 1px solid var(--ow-line-strong); margin-bottom: 1rem; z-index: 1; }
+.ow-preview { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-top: 0.6rem; }
+
+.ow-note { padding: 0.85rem 1.1rem; margin-bottom: 1.25rem; border-radius: 12px; border: 1px solid var(--ow-amber-line); background: var(--ow-amber-soft); color: var(--ow-amber-ink); font-size: 0.9rem; }
+.ow-note strong { display: block; margin-bottom: 0.2rem; }
+.ow-actions { display: grid; gap: 0.6rem; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 991px) {
+    .ow-cols { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 767px) {
+    .ow-page { padding: 1.25rem 0 2.5rem; }
+    .ow-stats { grid-template-columns: 1fr 1fr; }
+    .ow-stat:nth-child(2) { border-right: 0; }
+    .ow-stat:nth-child(-n+2) { border-bottom: 1px solid var(--ow-line); }
+    .ow-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }
+    .ow-chips::-webkit-scrollbar { display: none; }
+    .ow-chip { flex-shrink: 0; white-space: nowrap; }
+    .ow-search { width: 100%; }
+    .ow-page .ow-search input[type="text"] { flex: 1; width: auto; }
+}
+
+@media (max-width: 575px) {
+    .ow-grid-2, .ow-facs { grid-template-columns: 1fr; }
+    .ow-section { padding: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ow-page * { transition: none !important; }
+}

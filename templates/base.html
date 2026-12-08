@@ -7,93 +7,285 @@
     <meta name="theme-color" content="#1a2f6d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="description" content="U Kost - Sistem Rekomendasi Kost Cerdas & Transparan untuk Mahasiswa UKRIDA">
-    <title>{% block title %}U Kost{% endblock %} | Rekomendasi Kost Mahasiswa</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https:/    /fonts.googleapis.com">
+    <meta name="description" content="U-Kost: sistem rekomendasi kost yang cerdas dan transparan untuk mahasiswa UKRIDA">
+    <title>{% block title %}U-Kost{% endblock %} | Rekomendasi Kost Mahasiswa</title>
+
+    <!-- Google Fonts: Bricolage Grotesque (judul), Figtree (teks), Plus Jakarta Sans (halaman lama) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    
-    <style>
-    @layer theme, base, legacy, components, utilities;
-    @import url("{% static 'css/style.css' %}?v=3.3") layer(legacy);
-    @import url("{% static 'css/components.css' %}?v=3.3") layer(legacy);
-    @import url("{% static 'css/responsive.css' %}?v=3.3") layer(legacy);
-    </style>
-    {% block extra_css %}{% endblock %}
 
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet OpenStreetMap CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'sans-serif'],
+                        body: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        ukrida: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            navy: '#0f172a',
+                            blue: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Main CSS with Cache Busting -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5.4">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}?v=5.4">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=5.4">
+
+    <style>
+    /* ==========================================================
+       U-KOST  |  Navbar dan footer
+       Warna brand dibaca dari --primary-* di static/css/style.css.
+       Semua class berawalan "uk-" agar tidak bentrok dengan CSS global.
+       ========================================================== */
+
+    .uk-nav,
+    .uk-footer {
+        --uk-ink: #17212b;
+        --uk-muted: #5f6b77;
+        --uk-line: #e1e7ef;
+        --uk-line-strong: #c8d2df;
+        --uk-canvas: #f5f8fc;
+        --uk-surface: #ffffff;
+        --uk-primary: var(--primary-500, #2563eb);
+        --uk-primary-deep: var(--primary-700, #1e3a8a);
+        --uk-primary-soft: var(--primary-50, #eff6ff);
+        --uk-warn: #b42318;
+        --uk-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+        font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.5;
+    }
+
+    .uk-nav a:focus-visible,
+    .uk-nav button:focus-visible,
+    .uk-footer a:focus-visible { outline: 2px solid var(--uk-primary); outline-offset: 2px; }
+    .uk-footer a:focus-visible { outline-color: #ffffff; }
+
+    .uk-skip { position: absolute; left: 1rem; top: -100px; z-index: 100; padding: 0.6rem 1rem; border: 1px solid var(--primary-500, #2563eb); border-radius: 10px; background: #ffffff; color: #17212b; font-weight: 600; text-decoration: none; }
+    .uk-skip:focus { top: 0.75rem; }
+
+    main.main-content { padding-top: 0; margin-top: 0; }
+    main.main-content:focus { outline: 0; }
+
+    /* ---------- Navbar ---------- */
+    #mainNavbar.uk-nav { position: relative !important; top: auto !important; transform: none !important; }
+    .uk-nav { z-index: 50; background: var(--uk-surface); border-bottom: 1px solid var(--uk-line); color: var(--uk-ink); }
+    .uk-nav-inner { display: flex; align-items: center; height: 72px; gap: 1rem; }
+
+    .uk-brand { display: inline-flex; align-items: center; gap: 0.6rem; flex: 0 0 auto; color: var(--uk-ink); text-decoration: none; }
+    .uk-brand:hover { color: var(--uk-ink); text-decoration: none; }
+    .uk-brand img { display: block; width: 32px; height: 32px; }
+    .uk-brand-name { font-family: var(--uk-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .uk-brand-tag { padding: 0.05rem 0.5rem; border-radius: 6px; background: var(--uk-primary-soft); color: var(--uk-primary-deep); font-size: 0.72rem; font-weight: 700; }
+
+    .uk-menu { display: flex; align-items: center; gap: 0.2rem; margin: 0 0 0 1rem; padding: 0; list-style: none; }
+
+    .uk-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 10px;
+        color: #3b4753;
+        font-size: 0.92rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .uk-link i { font-size: 0.85rem; color: var(--uk-muted); }
+    .uk-link:hover { background: var(--uk-canvas); color: var(--uk-ink); text-decoration: none; }
+    .uk-link.active { background: var(--uk-primary-soft); color: var(--uk-primary-deep); }
+    .uk-link.active i { color: var(--uk-primary); }
+
+    .uk-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--uk-primary); color: #ffffff; font-size: 0.72rem; font-weight: 700; line-height: 20px; text-align: center; }
+
+    .uk-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+
+    .uk-toggle { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--uk-line-strong); border-radius: 10px; background: var(--uk-surface); color: var(--uk-ink); font-size: 1rem; cursor: pointer; }
+    .uk-toggle:hover { background: var(--uk-canvas); }
+
+    /* ---------- Menu pengguna ---------- */
+    .uk-user { position: relative; }
+
+    .uk-avatar { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--uk-line-strong); border-radius: 50%; background: var(--uk-canvas); color: #3b4753; overflow: hidden; cursor: pointer; }
+    .uk-avatar:hover { border-color: var(--uk-primary); }
+    .uk-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .uk-dropdown { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 270px; max-width: calc(100vw - 2rem); background: var(--uk-surface); border: 1px solid var(--uk-line); border-radius: 14px; overflow: hidden; }
+    .uk-dropdown.is-open { display: block; }
+
+    .uk-dd-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.9rem 1rem; background: var(--uk-canvas); border-bottom: 1px solid var(--uk-line); }
+    .uk-dd-avatar { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: var(--uk-primary-soft); color: var(--uk-primary-deep); font-family: var(--uk-display); font-weight: 700; overflow: hidden; }
+    .uk-dd-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .uk-dd-who { min-width: 0; flex: 1; }
+    .uk-dd-name { display: block; overflow: hidden; font-size: 0.92rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--uk-ink); }
+
+    .uk-role { display: inline-block; margin-top: 0.1rem; padding: 0.05rem 0.5rem; border-radius: 6px; background: var(--uk-primary-soft); color: var(--uk-primary-deep); font-size: 0.72rem; font-weight: 700; }
+    .uk-role.is-owner { background: #fef3c7; color: #92400e; }
+    .uk-role.is-admin { background: #fee2e2; color: #991b1b; }
+
+    .uk-dd-list { padding: 0.4rem; }
+    .uk-dd-item { display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.7rem; border-radius: 8px; color: #3b4753; font-size: 0.9rem; font-weight: 500; text-decoration: none; }
+    .uk-dd-item i { width: 1.1em; text-align: center; color: var(--uk-muted); }
+    .uk-dd-item:hover { background: var(--uk-canvas); color: var(--uk-ink); text-decoration: none; }
+    .uk-dd-item.is-danger, .uk-dd-item.is-danger i { color: var(--uk-warn); }
+    .uk-dd-item.is-danger:hover { background: #fef3f2; }
+    .uk-dd-divider { height: 1px; margin: 0.4rem 0.2rem; background: var(--uk-line); }
+
+    /* ---------- Footer ---------- */
+    .uk-footer { background: var(--uk-primary-deep); color: rgba(255, 255, 255, 0.8); padding: 3rem 0 1.5rem; }
+    .uk-footer a { color: rgba(255, 255, 255, 0.8); text-decoration: none; }
+    .uk-footer a:hover { color: #ffffff; text-decoration: underline; }
+
+    .uk-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.3fr; gap: 2rem 2.5rem; }
+
+    .uk-footer-brand { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .uk-footer-logo { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff; }
+    .uk-footer-logo img { display: block; width: 24px; height: 24px; }
+    .uk-footer-name { font-family: var(--uk-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+    .uk-footer-about { max-width: 32ch; margin: 0; font-size: 0.92rem; }
+
+    .uk-footer h4 { margin: 0 0 0.8rem 0; font-family: var(--uk-display); font-size: 1rem; font-weight: 700; color: #ffffff; }
+    .uk-footer ul { margin: 0; padding: 0; list-style: none; }
+    .uk-footer li { margin-bottom: 0.45rem; font-size: 0.92rem; }
+    .uk-footer-info p { display: flex; gap: 0.6rem; margin: 0 0 0.55rem 0; font-size: 0.92rem; }
+    .uk-footer-info i { margin-top: 0.25rem; color: rgba(255, 255, 255, 0.6); }
+
+    .uk-footer-bottom { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+    .uk-footer-bottom p { margin: 0; }
+
+    /* ---------- Responsif ---------- */
+    @media (max-width: 991px) {
+        .uk-toggle { display: inline-flex; }
+        .uk-menu { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0.15rem; margin: 0; padding: 0.75rem 1.25rem 1rem; background: var(--uk-surface); border-bottom: 1px solid var(--uk-line); }
+        .uk-nav.is-menu-open .uk-menu { display: flex; }
+        .uk-link { padding: 0.7rem 0.8rem; }
+        .uk-footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 575px) {
+        .uk-brand-tag { display: none; }
+        .uk-footer { padding-top: 2.25rem; }
+        .uk-footer-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .uk-nav *, .uk-footer * { transition: none !important; }
+    }
+    </style>
+
+    {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+    <a href="#mainContent" class="uk-skip">Langsung ke konten utama</a>
+
     {% block navbar %}
-    <!-- Main Navigation -->
-    <nav class="navbar" id="mainNavbar">
-        <div class="nav-container">
-            <a href="{% url 'home' %}" class="nav-brand" aria-label="U Kost Home">
-                <div class="nav-logo d-flex align-items-center gap-2">
-                    <img src="{% static 'images/logo-icon.svg' %}" alt="U Kost Icon" class="brand-logo-icon-only">
-                    <span class="logo-text">U Kost</span>
-                </div>
+    <!-- Navigasi utama -->
+    <nav class="uk-nav" id="mainNavbar" aria-label="Navigasi utama">
+        <div class="container uk-nav-inner">
+            <a href="{% url 'home' %}" class="uk-brand" aria-label="U-Kost, ke beranda">
+                <img src="{% static 'images/logo-icon.svg' %}" alt="">
+                <span class="uk-brand-name">U-Kost</span>
             </a>
-            
-            <!-- Desktop Nav -->
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="{% url 'home' %}" class="nav-link {% block nav_home %}{% endblock %}"><i class="fas fa-home"></i> Beranda</a></li>
-                <li><a href="{% url 'cari_kost' %}" class="nav-link {% block nav_cari %}{% endblock %}"><i class="fas fa-search"></i> Cari Kost</a></li>
-                <li><a href="{% url 'rekomendasi' %}" class="nav-link {% block nav_rekomendasi %}{% endblock %}"><i class="fas fa-star"></i> Rekomendasi</a></li>
-                <li><a href="{% url 'bandingkan' %}" class="nav-link {% block nav_bandingkan %}{% endblock %}">
-                    <i class="fas fa-columns"></i> Bandingkan
-                    <span class="nav-badge" id="compareBadge" style="display:none;">0</span>
-                </a></li>
+
+            <ul class="uk-menu" id="navMenu">
+                <li><a href="{% url 'home' %}" class="uk-link {% block nav_home %}{% endblock %}"><i class="fas fa-home" aria-hidden="true"></i> Beranda</a></li>
+                <li><a href="{% url 'browse_kost' %}" class="uk-link {% block nav_browse %}{% endblock %}"><i class="fas fa-compass" aria-hidden="true"></i> Jelajahi</a></li>
+                <li><a href="{% url 'cari_kost' %}" class="uk-link {% block nav_cari %}{% endblock %}"><i class="fas fa-search" aria-hidden="true"></i> Cari Kost</a></li>
+                <li><a href="{% url 'rekomendasi' %}" class="uk-link {% block nav_rekomendasi %}{% endblock %}"><i class="fas fa-star" aria-hidden="true"></i> Rekomendasi</a></li>
+                <li>
+                    <a href="{% url 'bandingkan' %}" class="uk-link {% block nav_bandingkan %}{% endblock %}">
+                        <i class="fas fa-columns" aria-hidden="true"></i> Bandingkan
+                        <span class="uk-badge nav-badge" id="compareBadge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li><a href="{% url 'profil' %}" class="uk-link {% block nav_profil %}{% endblock %}"><i class="fas fa-user-circle" aria-hidden="true"></i> Profil</a></li>
             </ul>
-            
-            <!-- Right Nav Actions (User & Mobile Toggle) -->
-            <div class="nav-actions d-flex align-items-center gap-2">
-                <!-- User Menu -->
-                <div class="nav-user" id="navUser">
-                    <div class="user-avatar" id="userMenuTrigger" tabindex="0" role="button" aria-label="Menu Pengguna" style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1a2f6d, #2563eb); color: #ffffff; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); border: 2px solid #ffffff; flex-shrink: 0; position: relative;">
-                        {% if request.user.profile.avatar_url %}
-                            <img src="{{ request.user.profile.avatar_url }}" alt="Avatar" class="nav-avatar-img" style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%;">
-                        {% elif request.session.user.avatar_url %}
-                            <img src="{{ request.session.user.avatar_url }}" alt="Avatar" class="nav-avatar-img" style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%;">
+
+            <div class="uk-actions">
+                {% with avatar=request.user.profile.avatar_url|default:request.session.user.avatar_url %}
+                <div class="uk-user" id="navUser">
+                    <button type="button" class="uk-avatar" id="userMenuTrigger" aria-label="Menu pengguna" aria-haspopup="true" aria-expanded="false" aria-controls="userDropdown">
+                        {% if avatar %}
+                            <img src="{{ avatar }}" alt="">
                         {% else %}
-                            <i class="fas fa-user"></i>
+                            <i class="fas fa-user" aria-hidden="true"></i>
                         {% endif %}
-                    </div>
-                    <div class="user-dropdown" id="userDropdown">
-                        <div class="dropdown-header d-flex align-items-center gap-2">
-                            {% if request.user.profile.avatar_url %}
-                                <img src="{{ request.user.profile.avatar_url }}" alt="Avatar" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex-shrink: 0;">
-                            {% elif request.session.user.avatar_url %}
-                                <img src="{{ request.session.user.avatar_url }}" alt="Avatar" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex-shrink: 0;">
-                            {% else %}
-                                <div style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem; flex-shrink: 0;">
-                                    {% if request.user.is_authenticated %}{{ request.user.first_name|first|default:request.user.username|first|upper }}{% else %}U{% endif %}
-                                </div>
-                            {% endif %}
-                            <div style="min-width: 0; overflow: hidden; flex: 1;">
-                                <strong id="userName" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem;">{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.username }}{% else %}{{ user.name|default:"Mahasiswa" }}{% endif %}</strong>
-                                <small id="userNim" class="text-muted" style="display: block; font-size: 0.8rem;">{% if request.user.is_authenticated %}{{ request.user.profile.nim|default:request.user.username }}{% else %}{{ user.nim|default:"" }}{% endif %}</small>
+                    </button>
+
+                    <div class="uk-dropdown" id="userDropdown">
+                        <div class="uk-dd-head">
+                            <div class="uk-dd-avatar">
+                                {% if avatar %}
+                                    <img src="{{ avatar }}" alt="">
+                                {% elif request.user.is_authenticated %}
+                                    {{ request.user.first_name|first|default:request.user.username|first|upper }}
+                                {% else %}
+                                    U
+                                {% endif %}
+                            </div>
+                            <div class="uk-dd-who">
+                                <strong class="uk-dd-name" id="userName">{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.username }}{% else %}{{ user.name|default:"Mahasiswa" }}{% endif %}</strong>
+                                <span class="uk-role {% if request.user.profile.is_owner %}is-owner{% elif request.user.is_staff or request.user.profile.is_admin_role %}is-admin{% endif %}" id="userRoleBadge">
+                                    {% if request.user.profile.is_owner %}Pemilik kost{% elif request.user.is_staff or request.user.profile.is_admin_role %}Administrator{% else %}Mahasiswa{% endif %}
+                                </span>
                             </div>
                         </div>
-                        <div class="dropdown-divider"></div>
-                        <a href="{% url 'profil' %}" class="dropdown-item"><i class="fas fa-id-card text-primary"></i> Profil Mahasiswa</a>
-                        <a href="{% url 'profil' %}?tab=edit" class="dropdown-item"><i class="fas fa-user-edit text-info"></i> Edit Profil & Foto</a>
-                        <a href="{% url 'profil' %}?tab=security" class="dropdown-item"><i class="fas fa-shield-alt text-warning"></i> Keamanan Akun</a>
-                        <a href="{% url 'profil' %}?tab=favorit" class="dropdown-item"><i class="fas fa-heart text-danger"></i> Kost Favorit Saya</a>
-                        <a href="{% url 'profil' %}?tab=riwayat" class="dropdown-item"><i class="fas fa-history text-secondary"></i> Riwayat Pencarian</a>
-                        <div class="dropdown-divider"></div>
-                        <a href="{% url 'logout' %}" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt"></i> Keluar</a>
+
+                        <div class="uk-dd-list">
+                            {% if request.user.profile.is_owner %}
+                                <a href="{% url 'owner_dashboard' %}" class="uk-dd-item"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard pemilik</a>
+                                <a href="{% url 'owner_kost_list' %}" class="uk-dd-item"><i class="fas fa-home" aria-hidden="true"></i> Listing kost saya</a>
+                                <a href="{% url 'owner_kost_create' %}" class="uk-dd-item"><i class="fas fa-plus" aria-hidden="true"></i> Tambah kost baru</a>
+                                <a href="{% url 'profil' %}" class="uk-dd-item"><i class="fas fa-user-cog" aria-hidden="true"></i> Profil dan pengaturan</a>
+                            {% elif request.user.is_staff or request.user.profile.is_admin_role %}
+                                <a href="{% url 'admin_moderasi_list' %}" class="uk-dd-item"><i class="fas fa-check-double" aria-hidden="true"></i> Moderasi listing</a>
+                                <a href="{% url 'owner_dashboard' %}" class="uk-dd-item"><i class="fas fa-building" aria-hidden="true"></i> Panel pemilik</a>
+                                <a href="/admin/" target="_blank" rel="noopener" class="uk-dd-item"><i class="fas fa-tools" aria-hidden="true"></i> Django Admin</a>
+                                <a href="{% url 'profil' %}" class="uk-dd-item"><i class="fas fa-user" aria-hidden="true"></i> Profil akun</a>
+                            {% else %}
+                                <a href="{% url 'profil' %}" class="uk-dd-item"><i class="fas fa-id-card" aria-hidden="true"></i> Biodata akademik</a>
+                                <a href="{% url 'profil' %}?tab=edit" class="uk-dd-item"><i class="fas fa-user-edit" aria-hidden="true"></i> Edit profil dan foto</a>
+                                <a href="{% url 'profil' %}?tab=security" class="uk-dd-item"><i class="fas fa-shield-alt" aria-hidden="true"></i> Keamanan akun</a>
+                                <a href="{% url 'profil' %}?tab=favorit" class="uk-dd-item"><i class="fas fa-heart" aria-hidden="true"></i> Kost favorit saya</a>
+                                <a href="{% url 'profil' %}?tab=riwayat" class="uk-dd-item"><i class="fas fa-history" aria-hidden="true"></i> Riwayat SPK TOPSIS</a>
+                            {% endif %}
+                            <div class="uk-dd-divider"></div>
+                            <a href="{% url 'logout' %}" class="uk-dd-item is-danger"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Keluar</a>
+                        </div>
                     </div>
                 </div>
-                
-                <!-- Mobile Toggle -->
-                <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
-                    <span class="hamburger"></span>
+                {% endwith %}
+
+                <button type="button" class="uk-toggle" id="navToggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navMenu">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -104,56 +296,245 @@
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
     <!-- Main Content -->
-    <main class="main-content" id="mainContent">
+    <main class="main-content" id="mainContent" tabindex="-1">
         {% block content %}{% endblock %}
     </main>
 
     <!-- Footer -->
     {% block footer %}
-    <footer class="site-footer">
+    <footer class="uk-footer">
         <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand">
-                    <div class="nav-logo d-flex align-items-center gap-2 mb-2">
-                        <img src="{% static 'images/logo-icon.svg' %}" alt="U Kost Icon" class="brand-logo-icon-only">
-                        <span class="logo-text">U Kost</span>
+            <div class="uk-footer-grid">
+                <div>
+                    <div class="uk-footer-brand">
+                        <span class="uk-footer-logo"><img src="{% static 'images/logo-icon.svg' %}" alt=""></span>
+                        <span class="uk-footer-name">U-Kost</span>
                     </div>
-                    <p>Rekomendasi Cerdas & Transparan untuk Kebutuhan Mahasiswa</p>
+                    <p class="uk-footer-about">Rekomendasi kost yang cerdas dan transparan untuk kebutuhan mahasiswa.</p>
                 </div>
-                <div class="footer-links">
+
+                <nav aria-label="Navigasi footer">
                     <h4>Navigasi</h4>
                     <ul>
                         <li><a href="{% url 'home' %}">Beranda</a></li>
-                        <li><a href="{% url 'cari_kost' %}">Cari Kost</a></li>
+                        <li><a href="{% url 'browse_kost' %}">Jelajahi kost</a></li>
+                        <li><a href="{% url 'cari_kost' %}">Cari kost</a></li>
                         <li><a href="{% url 'rekomendasi' %}">Rekomendasi</a></li>
                         <li><a href="{% url 'bandingkan' %}">Bandingkan</a></li>
                     </ul>
-                </div>
-                <div class="footer-links">
-                    <h4>Akun Mahasiswa</h4>
+                </nav>
+
+                <nav aria-label="Akun mahasiswa">
+                    <h4>Akun mahasiswa</h4>
                     <ul>
-                        <li><a href="{% url 'profil' %}">Profil Mahasiswa</a></li>
-                        <li><a href="{% url 'profil' %}?tab=edit">Edit Profil & Foto</a></li>
-                        <li><a href="{% url 'profil' %}?tab=security">Keamanan Akun</a></li>
-                        <li><a href="{% url 'profil' %}?tab=favorit">Kost Favorit</a></li>
-                        <li><a href="{% url 'profil' %}?tab=riwayat">Riwayat Pencarian</a></li>
+                        <li><a href="{% url 'profil' %}">Profil mahasiswa</a></li>
+                        <li><a href="{% url 'profil' %}?tab=edit">Edit profil dan foto</a></li>
+                        <li><a href="{% url 'profil' %}?tab=security">Keamanan akun</a></li>
+                        <li><a href="{% url 'profil' %}?tab=favorit">Kost favorit</a></li>
+                        <li><a href="{% url 'profil' %}?tab=riwayat">Riwayat pencarian</a></li>
                     </ul>
-                </div>
-                <div class="footer-info">
+                </nav>
+
+                <div class="uk-footer-info">
                     <h4>Kontak</h4>
-                    <p><i class="fas fa-university"></i> Universitas Kristen Krida Wacana</p>
-                    <p><i class="fas fa-map-marker-alt"></i> Tanjung Duren, Jakarta Barat</p>
+                    <p><i class="fas fa-university" aria-hidden="true"></i> <span>Universitas Kristen Krida Wacana</span></p>
+                    <p><i class="fas fa-map-marker-alt" aria-hidden="true"></i> <span>Tanjung Duren, Jakarta Barat</span></p>
                 </div>
             </div>
-            <div class="footer-bottom">
-                <p>&copy; 2026 U Kost — Sistem Pendukung Keputusan Rekomendasi Kost Mahasiswa UKRIDA</p>
+
+            <div class="uk-footer-bottom">
+                <p>&copy; 2026 U-Kost. Sistem pendukung keputusan rekomendasi kost mahasiswa UKRIDA.</p>
             </div>
         </div>
     </footer>
     {% endblock %}
 
     <!-- Main JS -->
-    <script src="{% static 'js/main.js' %}?v=3.3"></script>
+    <script src="{% static 'js/main.js' %}?v=3.7"></script>
+
+    <!-- Perilaku navbar: menu mobile dan menu pengguna -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const nav = document.getElementById('mainNavbar');
+        if (!nav) return;
+
+        // Ganti tombol dengan salinannya agar tidak ada listener lama dari main.js yang ikut berjalan
+        const fresh = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.parentNode) return el;
+            const copy = el.cloneNode(true);
+            el.parentNode.replaceChild(copy, el);
+            return copy;
+        };
+
+        const toggle = fresh('navToggle');
+        const trigger = fresh('userMenuTrigger');
+        const dropdown = document.getElementById('userDropdown');
+        const toggleIcon = toggle ? toggle.querySelector('i') : null;
+
+        const setMenu = (open) => {
+            nav.classList.toggle('is-menu-open', open);
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', String(open));
+                toggle.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+            }
+            if (toggleIcon) toggleIcon.className = open ? 'fas fa-times' : 'fas fa-bars';
+        };
+
+        const setDropdown = (open) => {
+            if (!dropdown) return;
+            dropdown.classList.toggle('is-open', open);
+            if (trigger) trigger.setAttribute('aria-expanded', String(open));
+        };
+
+        if (toggle) {
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setDropdown(false);
+                setMenu(!nav.classList.contains('is-menu-open'));
+            });
+        }
+
+        if (trigger) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMenu(false);
+                setDropdown(!dropdown.classList.contains('is-open'));
+            });
+        }
+
+        // Tutup saat klik di luar atau tekan Escape
+        document.addEventListener('click', (e) => {
+            if (dropdown && !dropdown.contains(e.target)) setDropdown(false);
+            if (!nav.contains(e.target)) setMenu(false);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const hadDropdown = dropdown && dropdown.classList.contains('is-open');
+            const hadMenu = nav.classList.contains('is-menu-open');
+            setDropdown(false);
+            setMenu(false);
+            if (hadDropdown && trigger) trigger.focus();
+            else if (hadMenu && toggle) toggle.focus();
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 991) setMenu(false);
+        });
+
+        // Tandai halaman aktif untuk pembaca layar
+        nav.querySelectorAll('.uk-link.active').forEach(a => a.setAttribute('aria-current', 'page'));
+    });
+    </script>
+
+    <!-- Daftar bandingkan: disimpan di request.session lewat /api/bandingkan/ (dipakai semua halaman) -->
+    <script>
+    window.UKostCompare = (function () {
+        const API = '/api/bandingkan/';
+        const CSRF = '{{ csrf_token }}';
+        const state = { ids: [], max: 3, ready: false };
+        const listeners = [];
+
+        const notify = (msg, type) => {
+            if (window.Toast && typeof window.Toast.show === 'function') window.Toast.show(msg, type);
+            else if (type === 'warning' || type === 'danger') alert(msg);
+        };
+
+        const snapshot = () => ({
+            ids: state.ids.slice(),
+            max: state.max,
+            count: state.ids.length,
+            full: state.ids.length >= state.max
+        });
+
+        const renderBadge = () => {
+            const badge = document.getElementById('compareBadge');
+            if (!badge) return;
+            badge.textContent = state.ids.length;
+            badge.style.display = state.ids.length ? 'inline-block' : 'none';
+        };
+
+        const apply = (data) => {
+            if (data && Array.isArray(data.ids)) state.ids = data.ids.map(String);
+            if (data && Number(data.max)) state.max = Number(data.max);
+            state.ready = true;
+            renderBadge();
+            listeners.forEach(fn => { try { fn(snapshot()); } catch (e) { console.error(e); } });
+        };
+
+        const request = (url, method) => fetch(url, {
+            method: method,
+            credentials: 'same-origin',
+            headers: { 'X-CSRFToken': CSRF, 'Content-Type': 'application/json' }
+        }).then(r => r.json().catch(() => ({})).then(data => ({ ok: r.ok, data: data })));
+
+        const mutate = (url, silent) => request(url, 'POST')
+            .then(({ ok, data }) => {
+                if (data && Array.isArray(data.ids)) apply(data);
+                if (data && data.message && (!silent || !ok)) {
+                    notify(data.message, ok ? (data.action === 'removed' || data.action === 'cleared' ? 'info' : 'success') : 'warning');
+                }
+                return ok;
+            })
+            .catch(err => {
+                console.error('Gagal memperbarui daftar bandingkan:', err);
+                notify('Daftar bandingkan belum tersimpan. Coba lagi.', 'warning');
+                return false;
+            });
+
+        const api = {
+            // Dipanggil halaman yang sudah tahu isi sesi dari server (hindari kedip)
+            init(data) { apply(data); },
+            refresh() {
+                return request(API, 'GET').then(({ data }) => apply(data)).catch(() => {});
+            },
+            snapshot: snapshot,
+            has(id) { return state.ids.includes(String(id)); },
+            // opts.silent: lewati notifikasi sukses (kegagalan tetap ditampilkan)
+            add(id, opts) {
+                if (api.has(id)) return Promise.resolve(true);
+                if (state.ids.length >= state.max) {
+                    notify('Slot bandingkan penuh (maksimal ' + state.max + ' kost).', 'warning');
+                    return Promise.resolve(false);
+                }
+                return mutate(API + encodeURIComponent(id) + '/add/', opts && opts.silent);
+            },
+            remove(id, opts) { return mutate(API + encodeURIComponent(id) + '/remove/', opts && opts.silent); },
+            toggle(id) { return api.has(id) ? api.remove(id) : api.add(id); },
+            clear(opts) { return mutate(API + 'clear/', opts && opts.silent); },
+            onChange(fn) { listeners.push(fn); },
+
+            // Hubungkan tombol [data-compare-id] ke daftar bandingkan.
+            // onState(btn, { added, full, blocked, count, max }) dipanggil tiap daftar berubah.
+            bind(selector, onState) {
+                const sync = () => {
+                    const s = snapshot();
+                    document.querySelectorAll(selector).forEach(btn => {
+                        const added = s.ids.includes(String(btn.dataset.compareId));
+                        onState(btn, { added: added, full: s.full, blocked: s.full && !added, count: s.count, max: s.max });
+                    });
+                };
+                document.addEventListener('click', e => {
+                    const btn = e.target.closest(selector);
+                    if (!btn) return;
+                    e.preventDefault();
+                    api.toggle(btn.dataset.compareId);
+                });
+                listeners.push(sync);
+                sync();
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!state.ready) api.refresh();
+            else renderBadge();
+        });
+
+        return api;
+    })();
+    </script>
+
     {% if messages %}
     <script>
     document.addEventListener('DOMContentLoaded', () => {

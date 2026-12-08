@@ -1,335 +1,648 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Beranda{% endblock %}
+{% block title %}Pencarian & Rekomendasi Kost Mahasiswa UKRIDA{% endblock %}
 {% block nav_home %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Beranda
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class di halaman ini berawalan "hm-" agar tidak bentrok
+   dengan CSS global.
+   ========================================================== */
+
+.hm-page {
+    --hm-ink: #17212b;
+    --hm-muted: #5f6b77;
+    --hm-line: #e1e7ef;
+    --hm-line-strong: #c8d2df;
+    --hm-canvas: #f5f8fc;
+    --hm-surface: #ffffff;
+    --hm-primary: var(--primary-500, #2563eb);
+    --hm-primary-deep: var(--primary-700, #1e3a8a);
+    --hm-primary-soft: var(--primary-50, #eff6ff);
+    --hm-warn: #b42318;
+    --hm-warn-soft: #fdf1ef;
+    --hm-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--hm-ink);
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.hm-page *:focus-visible { outline: 2px solid var(--hm-primary); outline-offset: 2px; }
+
+/* ---------- 1. Hero ---------- */
+.hm-hero {
+    background: var(--hm-primary-deep);
+    color: #ffffff;
+    padding: 3.75rem 0 7rem;
+}
+
+.hm-hero h1 {
+    font-family: var(--hm-display);
+    font-size: clamp(2rem, 4.6vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    color: #ffffff;
+    max-width: 17ch;
+    margin: 0 0 1rem 0;
+}
+
+.hm-hero-sub {
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    color: rgba(255, 255, 255, 0.82);
+    max-width: 50ch;
+    margin: 0 0 1.25rem 0;
+}
+
+.hm-hero-stats { font-size: 0.95rem; color: rgba(255, 255, 255, 0.72); margin: 0; }
+.hm-hero-stats strong { color: #ffffff; font-variant-numeric: tabular-nums; }
+
+/* ---------- 2. Panel pencarian ---------- */
+.hm-dock { margin-top: -4.25rem; position: relative; z-index: 2; }
+
+.hm-search {
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    border-radius: 18px;
+    box-shadow: 0 18px 40px -18px rgba(15, 30, 70, 0.35);
+    padding: 1.25rem 1.25rem 1.35rem;
+}
+
+.hm-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+}
+
+.hm-chip-row-label { font-size: 0.85rem; font-weight: 600; color: var(--hm-muted); margin-right: 0.25rem; }
+
+.hm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid var(--hm-line-strong);
+    background: var(--hm-surface);
+    color: #3b4753;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hm-chip:hover { background: var(--hm-primary-soft); border-color: var(--hm-primary); color: var(--hm-primary-deep); }
+
+.hm-chip.active {
+    background: var(--hm-primary);
+    border-color: var(--hm-primary);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.hm-chip i { font-size: 0.8rem; opacity: 0.85; }
+
+.hm-fields {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1.1fr 1.2fr auto;
+    border: 1px solid var(--hm-line-strong);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.hm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.7rem 1rem 0.65rem;
+    border-right: 1px solid var(--hm-line);
+    min-width: 0;
+    transition: background-color 0.15s ease;
+}
+
+.hm-field:focus-within { background: var(--hm-primary-soft); }
+
+.hm-field label { font-size: 0.78rem; font-weight: 600; color: var(--hm-muted); margin: 0; }
+
+.hm-field select,
+.hm-field input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0.1rem 0;
+    font: inherit;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--hm-ink);
+    text-overflow: ellipsis;
+}
+
+.hm-field select { cursor: pointer; }
+.hm-field input::placeholder { color: #98a3ae; font-weight: 400; }
+.hm-field select:focus,
+.hm-field input:focus { outline: 0; }
+
+.hm-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0 1.9rem;
+    border: 0;
+    background: var(--hm-primary);
+    color: #ffffff;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.hm-submit:hover { background: var(--hm-primary-deep); }
+
+/* ---------- 3. Daftar kost ---------- */
+.hm-listing { background: var(--hm-canvas); padding: 3.5rem 0 4rem; margin-top: -1px; }
+
+.hm-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.75rem;
+}
+
+.hm-section-head h2 {
+    font-family: var(--hm-display);
+    font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--hm-ink);
+    margin: 0 0 0.25rem 0;
+}
+
+.hm-section-head p { margin: 0; color: var(--hm-muted); font-size: 0.95rem; }
+
+.hm-link { font-weight: 600; font-size: 0.95rem; color: var(--hm-primary); text-decoration: none; }
+.hm-link:hover { color: var(--hm-primary-deep); text-decoration: underline; }
+
+.hm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 1.5rem;
+}
+
+.hm-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-line);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+
+.hm-card:hover { border-color: var(--hm-line-strong); }
+
+.hm-card-media { position: relative; aspect-ratio: 4 / 3; background: #dfe6ef; }
+.hm-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.hm-tag {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--hm-ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.hm-fav {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    color: #4b5763;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.hm-fav:hover { color: #d92d20; }
+.hm-fav.active { color: #d92d20; }
+.hm-fav:active { transform: scale(0.92); }
+
+.hm-stock {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 8px;
+    background: rgba(23, 33, 43, 0.82);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.hm-stock.low { background: var(--hm-warn); }
+
+.hm-card-body { display: flex; flex-direction: column; flex: 1; padding: 1rem 1.1rem 1.1rem; }
+
+.hm-rating { font-size: 0.85rem; font-weight: 600; color: var(--hm-ink); margin-bottom: 0.2rem; }
+.hm-rating i { color: #f5a30a; margin-right: 0.2rem; }
+.hm-rating span { color: var(--hm-muted); font-weight: 500; }
+
+.hm-card-title { font-family: var(--hm-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin: 0 0 0.35rem 0; }
+.hm-card-title a { color: var(--hm-ink); text-decoration: none; }
+.hm-card-title a:hover { color: var(--hm-primary-deep); }
+
+.hm-card-loc { font-size: 0.875rem; color: var(--hm-muted); margin: 0 0 0.8rem 0; }
+.hm-card-loc i { margin-right: 0.3rem; }
+
+.hm-facs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
+
+.hm-fac {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 6px;
+    background: var(--hm-canvas);
+    color: #3b4753;
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.hm-fac i { color: var(--hm-muted); font-size: 0.75rem; }
+.hm-fac-more { color: var(--hm-primary-deep); font-weight: 700; }
+
+.hm-card-foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--hm-line);
+}
+
+.hm-price { font-family: var(--hm-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; color: var(--hm-ink); font-variant-numeric: tabular-nums; }
+.hm-price small { display: block; margin-top: 0.15rem; font-family: 'Figtree', system-ui, sans-serif; font-size: 0.78rem; font-weight: 500; color: var(--hm-muted); letter-spacing: 0; }
+
+.hm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.15rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hm-btn-primary { background: var(--hm-primary); color: #ffffff; }
+.hm-btn-primary:hover { background: var(--hm-primary-deep); color: #ffffff; text-decoration: none; }
+.hm-btn-ghost { background: var(--hm-surface); color: var(--hm-ink); border-color: var(--hm-line-strong); }
+.hm-btn-ghost:hover { background: var(--hm-canvas); color: var(--hm-ink); text-decoration: none; }
+.hm-btn-lg { padding: 0.8rem 1.5rem; font-size: 0.975rem; }
+
+.hm-empty { grid-column: 1 / -1; padding: 3rem 1rem; text-align: center; color: var(--hm-muted); background: var(--hm-surface); border: 1px dashed var(--hm-line-strong); border-radius: 16px; }
+
+/* ---------- 4. Cara kerja ---------- */
+.hm-how { background: var(--hm-surface); padding: 4rem 0; }
+
+.hm-how-head { max-width: 52ch; margin-bottom: 2.25rem; }
+.hm-how-head h2 { font-family: var(--hm-display); font-size: clamp(1.4rem, 2.6vw, 1.85rem); font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.35rem 0; color: var(--hm-ink); }
+.hm-how-head p { margin: 0; color: var(--hm-muted); }
+
+.hm-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 2.25rem;
+    border-top: 1px solid var(--hm-line-strong);
+}
+
+.hm-step { padding: 1.5rem 2rem 0.5rem 0; }
+.hm-step + .hm-step { padding-left: 2rem; border-left: 1px solid var(--hm-line); }
+
+.hm-step-num {
+    font-family: var(--hm-display);
+    font-size: 2.6rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--hm-primary);
+    margin-bottom: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.hm-step h3 { font-family: var(--hm-display); font-size: 1.15rem; font-weight: 700; margin: 0 0 0.4rem 0; color: var(--hm-ink); }
+.hm-step p { margin: 0; color: var(--hm-muted); font-size: 0.95rem; max-width: 36ch; }
+
+.hm-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* ---------- 5. Responsif ---------- */
+@media (max-width: 991px) {
+    .hm-fields { grid-template-columns: 1fr 1fr; }
+    .hm-field { border-bottom: 1px solid var(--hm-line); }
+    .hm-field:nth-child(2n) { border-right: 0; }
+    .hm-field:nth-child(4) { grid-column: 1 / -1; border-right: 0; }
+    .hm-submit { grid-column: 1 / -1; padding: 0.95rem 1.5rem; }
+}
+
+@media (max-width: 767px) {
+    .hm-hero { padding: 2.5rem 0 6.5rem; }
+    .hm-dock { margin-top: -3.75rem; }
+    .hm-search { padding: 1rem; border-radius: 16px; }
+
+    .hm-chip-row { flex-wrap: nowrap; overflow-x: auto; margin-right: -1rem; padding-right: 1rem; scrollbar-width: none; }
+    .hm-chip-row::-webkit-scrollbar { display: none; }
+    .hm-chip { flex-shrink: 0; white-space: nowrap; }
+    .hm-chip-row-label { display: none; }
+
+    .hm-fields { grid-template-columns: 1fr; }
+    .hm-field { border-right: 0; }
+    .hm-field:nth-child(4) { grid-column: auto; }
+
+    .hm-listing { padding: 2.5rem 0 3rem; }
+    .hm-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+
+    .hm-how { padding: 3rem 0; }
+    .hm-steps { grid-template-columns: 1fr; }
+    .hm-step { padding: 1.25rem 0; }
+    .hm-step + .hm-step { padding-left: 0; border-left: 0; border-top: 1px solid var(--hm-line); }
+    .hm-cta .hm-btn { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hm-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Hero Section -->
-<section class="hero-section">
-    <div class="container hero-container">
-        <div class="hero-content">
-            <div class="hero-badge">
-                <i class="fas fa-sparkles text-accent"></i>
-                <span>Portal Rekomendasi Kost Mahasiswa UKRIDA</span>
-            </div>
-            <h1 class="hero-title">Temukan Kost yang Sesuai dengan Kebutuhanmu</h1>
-            <p class="hero-description">
-                U Kost membantu kamu menemukan dan membandingkan kost berdasarkan budget, jarak, fasilitas, dan preferensimu dengan sistem perangkingan cerdas dan transparan.
-            </p>
+<div class="hm-page">
 
-            <!-- Quick Action Box -->
-            <div class="hero-actions">
-                <a href="{% url 'cari_kost' %}" class="btn btn-primary btn-lg pulse-btn">
-                    <i class="fas fa-search-location mr-2"></i> Mulai Cari Kost
-                </a>
-                <a href="#how-it-works" class="btn btn-outline-primary btn-lg">
-                    <i class="fas fa-info-circle mr-2"></i> Lihat Cara Kerja
-                </a>
-            </div>
-
-            <!-- Quick Value Props -->
-            <div class="hero-stats">
-                <div class="hero-stat-item">
-                    <div class="stat-num">Gratis</div>
-                    <div class="stat-label">Bebas Biaya Layanan</div>
-                </div>
-                <div class="hero-stat-divider"></div>
-                <div class="hero-stat-item">
-                    <div class="stat-num">120+</div>
-                    <div class="stat-label">Kost Terverifikasi</div>
-                </div>
-                <div class="hero-stat-divider"></div>
-                <div class="hero-stat-item">
-                    <div class="stat-num">100%</div>
-                    <div class="stat-label">Transparansi Skor</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="hero-visual">
-            <div class="hero-card-preview">
-                <div class="preview-badge-top">
-                    <i class="fas fa-crown text-accent mr-1"></i> Rekomendasi Utama #1
-                </div>
-                <div class="preview-image-placeholder">
-                    <i class="fas fa-building fa-4x text-muted"></i>
-                    <span class="preview-tag-type">Putra &bull; 3x4m</span>
-                </div>
-                <div class="preview-body">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <h3 class="preview-title">Kost Pondok Mahasiswa Bahagia</h3>
-                        <span class="score-badge"><i class="fas fa-star text-accent mr-1"></i> 94% Cocok</span>
-                    </div>
-                    <p class="preview-location text-muted"><i class="fas fa-map-marker-alt text-primary mr-1"></i> 1.2 km dari UKRIDA Kampus 1</p>
-                    <div class="preview-facilities">
-                        <span><i class="fas fa-wifi"></i> Wi-Fi 50 Mbps</span>
-                        <span><i class="fas fa-snowflake"></i> AC</span>
-                        <span><i class="fas fa-bath"></i> KM Dalam</span>
-                        <span><i class="fas fa-shield-alt"></i> CCTV</span>
-                    </div>
-                    <div class="preview-footer">
-                        <div class="preview-price">
-                            <span class="price-val">Rp1.300.000</span>
-                            <span class="price-unit">/ bulan</span>
-                        </div>
-                        <a href="{% url 'detail_kost' 1 %}" class="btn btn-primary btn-sm">Lihat Detail</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- 1. HERO -->
+<section class="hm-hero">
+    <div class="container">
+        <h1>Cari kost di sekitar kampus UKRIDA</h1>
+        <p class="hm-hero-sub">Temukan hunian yang sesuai dengan budget, jarak ke kampus, dan fasilitas yang kamu butuhkan.</p>
+        <p class="hm-hero-stats">
+            <strong>{{ total_kost_count|default:"8" }}</strong> kost terverifikasi dan
+            <strong>{{ total_room_count|default:"24" }}</strong> kamar siap huni
+        </p>
     </div>
 </section>
 
-<!-- How It Works Section (Alur SPK) -->
-<section class="section how-it-works-section" id="how-it-works">
-    <div class="container">
-        <div class="section-header text-center">
-            <span class="section-badge">Alur Cerdas</span>
-            <h2 class="section-title">ALUR PENCARIAN CERDAS</h2>
-            <p class="section-subtitle">Proses seleksi terstruktur menggunakan metode Sistem Pendukung Keputusan yang transparan</p>
+<!-- 2. PANEL PENCARIAN -->
+<div class="container hm-dock">
+    <div class="hm-search">
+
+        <div class="hm-chip-row" role="group" aria-label="Pilih kampus">
+            <span class="hm-chip-row-label">Kampus</span>
+            <button type="button" class="hm-chip active" id="chipAll" onclick="setCampusFilter('', this)">
+                <i class="fas fa-university"></i> Semua kampus
+            </button>
+            {% for c in campuses %}
+                <button type="button" class="hm-chip" id="chipCampus{{ c.id }}" onclick="setCampusFilter('{{ c.id }}', this)">
+                    <i class="fas fa-map-pin"></i> {% if 'Kampus 1' in c.name %}Kampus 1 Tanjung Duren{% elif 'Kampus 2' in c.name %}Kampus 2 Kedoya{% else %}{{ c.name }}{% endif %}
+                </button>
+            {% endfor %}
         </div>
 
-        <div class="steps-grid">
-            <!-- Step 1 -->
-            <div class="step-card">
-                <div class="step-number">01</div>
-                <div class="step-icon">
-                    <i class="fas fa-sliders-h"></i>
-                </div>
-                <h3 class="step-title">Masukkan Kebutuhan</h3>
-                <p class="step-desc">Tentukan kampus tujuan UKRIDA, batas budget, jarak, dan tipe hunian.</p>
-            </div>
+        <form method="GET" action="{% url 'browse_kost' %}" id="heroSearchForm">
+            <div class="hm-fields">
 
-            <!-- Step 2 -->
-            <div class="step-card">
-                <div class="step-number">02</div>
-                <div class="step-icon">
-                    <i class="fas fa-check-double"></i>
+                <div class="hm-field">
+                    <label for="heroCampusSelect">Kampus acuan</label>
+                    <select name="campus" id="heroCampusSelect" onchange="syncCampusChip(this.value)">
+                        <option value="">Semua kampus UKRIDA</option>
+                        {% for c in campuses %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-                <h3 class="step-title">Tentukan Prioritas</h3>
-                <p class="step-desc">Pilih fasilitas impian dan atur tingkat kepentingan kriteria personalmu.</p>
-            </div>
 
-            <!-- Step 3 -->
-            <div class="step-card">
-                <div class="step-number">03</div>
-                <div class="step-icon">
-                    <i class="fas fa-calculator"></i>
+                <div class="hm-field">
+                    <label for="heroRoomTypeSelect">Tipe kost</label>
+                    <select name="room_type" id="heroRoomTypeSelect">
+                        <option value="Semua">Semua tipe</option>
+                        <option value="Putri">Kost putri</option>
+                        <option value="Putra">Kost putra</option>
+                        <option value="Campur">Kost campur</option>
+                    </select>
                 </div>
-                <h3 class="step-title">Sistem Menghitung Skor</h3>
-                <p class="step-desc">Algoritma SPK mengkalkulasi normalisasi nilai multi-kriteria secara transparan.</p>
-            </div>
 
-            <!-- Step 4 -->
-            <div class="step-card">
-                <div class="step-number">04</div>
-                <div class="step-icon">
-                    <i class="fas fa-star"></i>
+                <div class="hm-field">
+                    <label for="heroBudgetSelect">Batas budget</label>
+                    <select name="max_price" id="heroBudgetSelect">
+                        <option value="">Bebas budget</option>
+                        <option value="1200000">&le; Rp1.200.000 / bln</option>
+                        <option value="1500000">&le; Rp1.500.000 / bln</option>
+                        <option value="2000000">&le; Rp2.000.000 / bln</option>
+                        <option value="2500000">&le; Rp2.500.000 / bln</option>
+                    </select>
                 </div>
-                <h3 class="step-title">Dapatkan Rekomendasi</h3>
-                <p class="step-desc">Daftar kost terurut ranking dengan skor kecocokan tertinggi siap dipilih.</p>
-            </div>
-        </div>
 
-        <div class="text-center mt-5">
-            <a href="{% url 'cari_kost' %}" class="btn btn-primary btn-lg">
-                <i class="fas fa-play mr-2"></i> Mulai Cari Kost Sekarang
-            </a>
-        </div>
+                <div class="hm-field">
+                    <label for="heroKeywordInput">Area atau nama kost</label>
+                    <input type="text" name="q" id="heroKeywordInput" placeholder="Contoh: Tanjung Duren">
+                </div>
+
+                <button type="submit" class="hm-submit">
+                    <i class="fas fa-search"></i>
+                    <span>Cari kost</span>
+                </button>
+
+            </div>
+        </form>
     </div>
-</section>
+</div>
 
-<!-- Featured Recommendation Preview -->
-<section class="section featured-section bg-light">
+<!-- 3. DAFTAR KOST TERVERIFIKASI -->
+<section class="hm-listing">
     <div class="container">
-        <div class="section-header-flex">
+
+        <div class="hm-section-head">
             <div>
-                <span class="section-badge">Pilihan Populer</span>
-                <h2 class="section-title">Rekomendasi Kost Terpopuler</h2>
-                <p class="section-subtitle">Kost dengan nilai kepuasan dan rating tertinggi di sekitar kampus UKRIDA</p>
+                <h2>Kost terverifikasi di sekitar UKRIDA</h2>
+                <p>Harga, ketersediaan kamar, dan fasilitas sudah dicek.</p>
             </div>
-            <a href="{% url 'rekomendasi' %}" class="btn btn-outline-primary">
-                Lihat Semua ({{ preview_kost|length }}+) <i class="fas fa-arrow-right ml-1"></i>
-            </a>
+            <a href="{% url 'browse_kost' %}" class="hm-link">Lihat semua ({{ total_kost_count|default:"8" }})</a>
         </div>
 
-        <div class="kost-grid">
-            {% for k in preview_kost %}
-            <div class="kost-card">
-                <div class="kost-card-img-wrapper">
-                    <div class="kost-card-img-placeholder">
-                        <i class="fas fa-home fa-3x text-muted"></i>
-                    </div>
-                    <span class="badge-rank rank-{{ forloop.counter }}">#{{ forloop.counter }}</span>
-                    <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ k.id }}" title="Simpan ke Favorit">
+        <div class="hm-grid">
+            {% for k in verified_kosts %}
+            <article class="hm-card">
+
+                <div class="hm-card-media">
+                    <img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy">
+                    <span class="hm-tag">{{ k.get_gender_type_display }}</span>
+                    <button type="button" class="hm-fav" title="Simpan ke favorit" aria-label="Simpan {{ k.name }} ke favorit" onclick="toggleFav('{{ k.id }}', this)">
                         <i class="far fa-heart"></i>
                     </button>
-                    <span class="badge-type">{{ k.room_type }}</span>
+
                 </div>
 
-                <div class="kost-card-body">
-                    <div class="kost-card-score-row">
-                        <div class="match-score">
-                            <span class="score-num">{{ k.score }}%</span>
-                            <span class="score-text">Kecocokan</span>
-                        </div>
-                        <div class="kost-rating">
-                            <i class="fas fa-star text-accent"></i>
-                            <span>{{ k.rating }}</span>
-                        </div>
-                    </div>
+                <div class="hm-card-body">
+                    <div class="hm-rating"><i class="fas fa-star"></i>{{ k.rating }}</div>
 
-                    <h3 class="kost-card-title">
+                    <h3 class="hm-card-title">
                         <a href="{% url 'detail_kost' k.id %}">{{ k.name }}</a>
                     </h3>
 
-                    <p class="kost-card-location">
-                        <i class="fas fa-map-marker-alt text-primary"></i>
-                        <span>{{ k.distance }} km dari UKRIDA &bull; {{ k.address|truncatewords:6 }}</span>
+                    <p class="hm-card-loc">
+                        <i class="fas fa-map-marker-alt"></i>{{ k.location }}, {{ k.city }}. {{ k.distance_to_campus_1 }} m ke Kampus 1
                     </p>
 
-                    <div class="kost-card-chips">
-                        {% for f in k.facilities|slice:":3" %}
-                        <span class="chip-sm"><i class="fas fa-check text-success"></i> {{ f }}</span>
+                    <div class="hm-facs">
+                        {% for fac in k.all_facilities_list|slice:":3" %}
+                        <span class="hm-fac"><i class="{{ fac.icon }}"></i> {{ fac.name }}</span>
                         {% endfor %}
-                        {% if k.facilities|length > 3 %}
-                        <span class="chip-sm text-muted">+{{ k.facilities|length|add:"-3" }} lainnya</span>
+                        {% if k.all_facilities_list|length > 3 %}
+                        <span class="hm-fac hm-fac-more">+{{ k.all_facilities_list|length|add:"-3" }}</span>
                         {% endif %}
                     </div>
 
-                    <div class="kost-card-footer">
-                        <div class="kost-price">
-                            <span class="price-amount">{{ k.price_display }}</span>
-                            <span class="price-period">/ bulan</span>
+                    <div class="hm-card-foot">
+                        <div class="hm-price">
+                            {{ k.formatted_price }}
+                            <small>per bulan</small>
                         </div>
-                        <div class="kost-card-actions">
-                            <button class="btn-icon btn-outline-secondary btn-compare" data-action="toggle-compare" data-id="{{ k.id }}" title="Bandingkan">
-                                <i class="fas fa-columns"></i>
-                            </button>
-                            <a href="{% url 'detail_kost' k.id %}" class="btn btn-primary btn-sm">
-                                Detail
-                            </a>
-                        </div>
+                        <a href="{% url 'detail_kost' k.id %}" class="hm-btn hm-btn-primary">Lihat detail</a>
                     </div>
                 </div>
-            </div>
+
+            </article>
+            {% empty %}
+            <div class="hm-empty">Belum ada kost terverifikasi yang bisa ditampilkan.</div>
             {% endfor %}
         </div>
+
     </div>
 </section>
 
-<!-- SPK Value Proposition -->
-<section class="section spk-benefit-section">
+<!-- 4. CARA KERJA REKOMENDASI -->
+<section class="hm-how">
     <div class="container">
-        <div class="spk-benefit-grid">
-            <div class="spk-benefit-content">
-                <span class="section-badge">Kenapa U Kost?</span>
-                <h2 class="section-title">Keputusan Cerdas Tanpa Ragu & Bias</h2>
-                <p class="mb-4 text-muted">
-                    Memilih tempat tinggal selama masa kuliah adalah keputusan penting. U Kost menerapkan metode pembobotan multi-kriteria untuk memvalidasi kost yang benar-benar pas dengan kondisi finansial dan mobilitasmu.
-                </p>
 
-                <div class="benefit-list">
-                    <div class="benefit-item">
-                        <div class="benefit-icon"><i class="fas fa-balance-scale"></i></div>
-                        <div>
-                            <h4>Multi-Criteria Decision Analysis</h4>
-                            <p class="text-muted">Keseimbangan antara harga, jarak tempuh, kelengkapan fasilitas, dan tingkat keamanan.</p>
-                        </div>
-                    </div>
-                    <div class="benefit-item">
-                        <div class="benefit-icon"><i class="fas fa-eye"></i></div>
-                        <div>
-                            <h4>Transparansi Perhitungan</h4>
-                            <p class="text-muted">Lihat rincian kontribusi skor per kriteria secara terbuka tanpa algoritma tersembunyi.</p>
-                        </div>
-                    </div>
-                    <div class="benefit-item">
-                        <div class="benefit-icon"><i class="fas fa-columns"></i></div>
-                        <div>
-                            <h4>Matriks Komparasi Interaktif</h4>
-                            <p class="text-muted">Bandingkan 2 atau 3 kost pilihanmu berdampingan untuk melihat perbedaan detail secara langsung.</p>
-                        </div>
-                    </div>
-                </div>
+        <div class="hm-how-head">
+            <h2>Cara kerja rekomendasi</h2>
+            <p>Tiga langkah singkat untuk menemukan kost yang paling cocok.</p>
+        </div>
+
+        <div class="hm-steps">
+            <div class="hm-step">
+                <div class="hm-step-num" aria-hidden="true">1</div>
+                <h3>Tentukan kriteria</h3>
+                <p>Pilih kampus acuan, batas budget bulanan, dan tipe kamar (putra, putri, atau campur).</p>
             </div>
 
-            <div class="spk-benefit-card">
-                <div class="radar-card-header">
-                    <h3>Simulasi Pembobotan SPK</h3>
-                    <p class="text-small text-muted">Contoh distribusi bobot preferensi mahasiswa</p>
-                </div>
-                <div class="weight-bars">
-                    <div class="weight-bar-item">
-                        <div class="d-flex justify-content-between text-small mb-1">
-                            <span>Harga Sewa (Budget)</span>
-                            <strong>30%</strong>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 30%; background: var(--primary-500);"></div>
-                        </div>
-                    </div>
-                    <div class="weight-bar-item">
-                        <div class="d-flex justify-content-between text-small mb-1">
-                            <span>Jarak ke Kampus</span>
-                            <strong>25%</strong>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 25%; background: var(--blue-500);"></div>
-                        </div>
-                    </div>
-                    <div class="weight-bar-item">
-                        <div class="d-flex justify-content-between text-small mb-1">
-                            <span>Fasilitas Kamar & Kost</span>
-                            <strong>20%</strong>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 20%; background: var(--accent-500);"></div>
-                        </div>
-                    </div>
-                    <div class="weight-bar-item">
-                        <div class="d-flex justify-content-between text-small mb-1">
-                            <span>Keamanan & CCTV</span>
-                            <strong>15%</strong>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 15%; background: var(--success-500);"></div>
-                        </div>
-                    </div>
-                    <div class="weight-bar-item">
-                        <div class="d-flex justify-content-between text-small mb-1">
-                            <span>Rating & Kebersihan</span>
-                            <strong>10%</strong>
-                        </div>
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 10%; background: var(--gray-500);"></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-4 pt-3 border-top text-center">
-                    <a href="{% url 'prioritas' %}" class="btn btn-outline-primary btn-block">
-                        <i class="fas fa-sliders-h mr-1"></i> Sesuaikan Bobot Sendiri
-                    </a>
-                </div>
+            <div class="hm-step">
+                <div class="hm-step-num" aria-hidden="true">2</div>
+                <h3>Atur prioritas</h3>
+                <p>Tentukan mana yang lebih penting: harga sewa, jarak ke kampus, atau kelengkapan fasilitas.</p>
+            </div>
+
+            <div class="hm-step">
+                <div class="hm-step-num" aria-hidden="true">3</div>
+                <h3>Lihat peringkat</h3>
+                <p>Kost diurutkan berdasarkan skor kecocokan dengan kriteria dan prioritasmu.</p>
             </div>
         </div>
+
+        <div class="hm-cta">
+            <a href="{% url 'cari_kost' %}" class="hm-btn hm-btn-primary hm-btn-lg">
+                <i class="fas fa-sliders-h"></i> Mulai cari rekomendasi
+            </a>
+            <a href="{% url 'bandingkan' %}" class="hm-btn hm-btn-ghost hm-btn-lg">
+                <i class="fas fa-balance-scale"></i> Bandingkan kost
+            </a>
+        </div>
+
     </div>
 </section>
 
-<!-- Call to Action Banner -->
-<section class="cta-section">
-    <div class="container text-center">
-        <h2 class="cta-title">Siap Menemukan Kost Terbaikmu?</h2>
-        <p class="cta-subtitle">Hanya butuh 2 menit untuk mengisi preferensi dan mendapatkan rekomendasi akurat.</p>
-        <div class="cta-buttons">
-            <a href="{% url 'cari_kost' %}" class="btn btn-accent btn-lg font-weight-bold">
-                <i class="fas fa-bolt mr-2"></i> Mulai Sekarang (Gratis)
-            </a>
-            <a href="{% url 'bandingkan' %}" class="btn btn-outline-light btn-lg">
-                <i class="fas fa-columns mr-2"></i> Buka Matriks Bandingkan
-            </a>
-        </div>
-    </div>
-</section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFav(kostId, btn) {
+    fetch('/api/favorite/' + kostId + '/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const icon = btn.querySelector('i');
+            if (data.is_favorite) {
+                btn.classList.add('active');
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+            } else {
+                btn.classList.remove('active');
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+            }
+            if (typeof Toast !== 'undefined' && Toast.show) {
+                Toast.show(data.message, data.is_favorite ? 'success' : 'info');
+            }
+        }
+    })
+    .catch(err => console.error('Error toggling favorite:', err));
+}
+
+function setCampusFilter(campusId, btn) {
+    const select = document.getElementById('heroCampusSelect');
+    if (select) {
+        select.value = campusId;
+    }
+    document.querySelectorAll('.hm-chip').forEach(b => b.classList.remove('active'));
+    if (btn) {
+        btn.classList.add('active');
+    }
+}
+
+function syncCampusChip(campusId) {
+    document.querySelectorAll('.hm-chip').forEach(b => b.classList.remove('active'));
+    if (!campusId) {
+        const chipAll = document.getElementById('chipAll');
+        if (chipAll) chipAll.classList.add('active');
+    } else {
+        const chip = document.getElementById('chipCampus' + campusId);
+        if (chip) chip.classList.add('active');
+    }
+}
+</script>
 {% endblock %}

@@ -4,8 +4,14 @@
 {% block title %}Masuk{% endblock %}
 {% block body_class %}auth-page-body{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
 {% block navbar %}
-<!-- Minimal Navbar for Auth -->
 <nav class="navbar auth-navbar">
     <div class="nav-container">
         <a href="{% url 'home' %}" class="nav-brand">
@@ -16,156 +22,126 @@
         </a>
         <div class="auth-nav-link">
             <span>Belum punya akun?</span>
-            <a href="{% url 'register' %}" class="btn btn-outline-primary btn-sm">Daftar Akun</a>
+            <a href="{% url 'register' %}" class="btn btn-outline-primary btn-sm">Daftar akun</a>
         </div>
     </div>
 </nav>
 {% endblock %}
 
 {% block content %}
-<div class="auth-wrapper">
-    <div class="auth-container">
-        <!-- Left Branding Banner -->
-        <div class="auth-banner">
-            <div class="auth-banner-content">
-                <span class="badge badge-accent mb-3"><i class="fas fa-graduation-cap"></i> Khusus Mahasiswa UKRIDA</span>
-                <h2>Temukan Kost Ideal Sesuai Kebutuhanmu</h2>
-                <p>Sistem Pendukung Keputusan (SPK) cerdas yang menganalisis harga, jarak, dan fasilitas untuk merekomendasikan kost terbaik di sekitar kampus.</p>
-                
-                <div class="auth-features">
-                    <div class="feature-item">
-                        <i class="fas fa-check-circle text-accent"></i>
-                        <span>Rekomendasi terpersonalisasi berbasis bobot kriteria</span>
-                    </div>
-                    <div class="feature-item">
-                        <i class="fas fa-check-circle text-accent"></i>
-                        <span>Transparan dengan rincian skor kecocokan</span>
-                    </div>
-                    <div class="feature-item">
-                        <i class="fas fa-check-circle text-accent"></i>
-                        <span>Fitur komparasi berdampingan hingga 3 kost</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="au-page">
+    <div class="au-shell">
 
-        <!-- Right Form Card -->
-        <div class="auth-form-card">
-            <div class="auth-header">
-                <h1 class="auth-title">Selamat Datang Kembali</h1>
-                <p class="auth-subtitle">Masuk dengan NIM dan kata sandi akun mahasiswa Anda</p>
+        <aside class="au-aside">
+            <div>
+                <h2>Temukan kost yang pas untuk kuliahmu</h2>
+                <p class="au-aside-sub">Bandingkan harga, jarak ke kampus, dan fasilitas, lalu lihat peringkat kost yang paling cocok denganmu.</p>
+                <ul class="au-points">
+                    <li><i class="fas fa-check"></i><span>Rekomendasi sesuai bobot kriteria yang kamu atur</span></li>
+                    <li><i class="fas fa-check"></i><span>Rincian skor kecocokan tiap kost</span></li>
+                    <li><i class="fas fa-check"></i><span>Bandingkan hingga 3 kost berdampingan</span></li>
+                </ul>
+            </div>
+            <p class="au-aside-foot">&copy; 2026 U-Kost UKRIDA</p>
+        </aside>
+
+        <section class="au-main">
+            <div class="au-head">
+                <h1 class="au-title">Masuk ke U Kost</h1>
+                <p class="au-sub">Untuk mahasiswa, pemilik kost, dan administrator.</p>
             </div>
 
-            {% if messages %}
-            <div class="mb-4">
+            {% if messages or error %}
+            <div class="au-alerts" role="alert">
                 {% for message in messages %}
-                <div class="alert alert-{{ message.tags|default:'info' }} d-flex align-items-center gap-2 p-3 mb-2" style="border-radius: 10px; font-weight: 600;" role="alert">
-                    <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle text-danger{% elif 'success' in message.tags %}fa-check-circle text-success{% else %}fa-info-circle text-primary{% endif %}"></i>
-                    <div>{{ message }}</div>
+                <div class="au-alert {% if 'error' in message.tags %}au-alert-error{% elif 'success' in message.tags %}au-alert-success{% else %}au-alert-info{% endif %}">
+                    <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle{% elif 'success' in message.tags %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
                 </div>
                 {% endfor %}
+                {% if error %}
+                <div class="au-alert au-alert-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>{{ error }}</span>
+                </div>
+                {% endif %}
             </div>
             {% endif %}
 
-            {% if error %}
-            <div class="alert alert-danger mb-4">
-                <i class="fas fa-exclamation-circle"></i>
-                <div>{{ error }}</div>
-            </div>
-            {% endif %}
-
-            <form action="{% url 'login' %}" method="POST" class="auth-form" id="loginForm">
+            <form action="{% url 'login' %}" method="POST" class="au-form" id="loginForm">
                 {% csrf_token %}
-                
-                <button type="button" class="btn btn-outline-primary btn-block mb-3 py-2" id="btnGoogleSSO">
-                    <i class="fab fa-google text-danger mr-2"></i> Masuk Cepat via Google Mail Kampus UKRIDA
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                <button type="button" class="au-btn au-btn-ghost au-btn-block" id="btnGoogleSSO">
+                    <i class="fab fa-google" style="color:#d92d20"></i> Masuk dengan email kampus UKRIDA
                 </button>
 
-                <div class="auth-divider">
-                    <span>atau masuk dengan NIM & Kata Sandi</span>
-                </div>
+                <div class="au-divider"><span>atau masuk dengan akun terdaftar</span></div>
 
-                <div class="form-group">
-                    <label for="nim" class="form-label">Nomor Induk Mahasiswa (NIM) <span class="text-danger">*</span></label>
-                    <div class="input-icon-wrapper">
-                        <i class="fas fa-id-card input-icon"></i>
+                <div class="au-field">
+                    <label for="nim" class="au-label">NIM, username, atau email <span class="au-req" aria-hidden="true">*</span></label>
+                    <div class="au-input">
+                        <i class="fas fa-user au-icon"></i>
                         {{ form.nim }}
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="campus_select" class="form-label">Kampus UKRIDA</label>
-                    <div class="input-icon-wrapper">
-                        <i class="fas fa-university input-icon"></i>
-                        {{ form.university }}
+                <div class="au-field">
+                    <div class="au-between">
+                        <label for="password" class="au-label">Kata sandi <span class="au-req" aria-hidden="true">*</span></label>
+                        <button type="button" class="au-link" id="btnForgot">Lupa sandi?</button>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label for="password" class="form-label mb-0">Kata Sandi <span class="text-danger">*</span></label>
-                        <a href="javascript:void(0)" onclick="Toast.show('Silakan hubungi helpdesk IT UKRIDA untuk pemulihan kata sandi', 'info')" class="text-small text-primary">Lupa Sandi?</a>
-                    </div>
-                    <div class="input-icon-wrapper">
-                        <i class="fas fa-lock input-icon"></i>
+                    <div class="au-input has-toggle">
+                        <i class="fas fa-lock au-icon"></i>
                         {{ form.password }}
-                        <button type="button" class="btn-toggle-password" id="togglePassword" aria-label="Lihat password">
+                        <button type="button" class="au-toggle" id="togglePassword" aria-label="Tampilkan kata sandi">
                             <i class="far fa-eye" id="eyeIcon"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="form-check mb-4">
-                    <input type="checkbox" id="rememberMe" name="remember" class="form-check-input" checked>
-                    <label for="rememberMe" class="form-check-label text-small">Ingat sesi login saya</label>
-                </div>
+                <label class="au-check" for="rememberMe">
+                    <input type="checkbox" id="rememberMe" name="remember" checked>
+                    Ingat sesi login saya
+                </label>
 
-                <button type="submit" class="btn btn-primary btn-block btn-lg mb-3">
-                    <i class="fas fa-sign-in-alt mr-2"></i> Masuk ke Portal U Kost
+                <button type="submit" class="au-btn au-btn-primary au-btn-block">
+                    <i class="fas fa-sign-in-alt"></i> Masuk
                 </button>
 
-                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-                    <button type="button" class="btn btn-sm btn-link text-muted p-0" id="btnHelpModal">
-                        <i class="fas fa-question-circle mr-1"></i> Butuh Bantuan?
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnQuickDemo">
-                        <i class="fas fa-user-graduate mr-1"></i> Akun Demo
+                <div class="au-foot">
+                    <button type="button" class="au-link" id="btnHelpModal"><i class="fas fa-question-circle"></i> Butuh bantuan?</button>
+                    <button type="button" class="au-btn au-btn-ghost au-btn-sm" id="btnQuickDemo">
+                        <i class="fas fa-user-graduate"></i> Coba akun demo
                     </button>
                 </div>
-
-                <p class="auth-footer text-center mt-4">
-                    Belum memiliki akun? <a href="{% url 'register' %}" class="text-primary font-weight-bold">Daftar Sekarang</a>
-                </p>
             </form>
-        </div>
+
+            <p class="au-switch">Belum punya akun? <a href="{% url 'register' %}" class="au-link">Daftar sekarang</a></p>
+        </section>
+
     </div>
 </div>
 
-<!-- Modal Bantuan Login -->
-<div class="modal-overlay" id="helpModal">
+<!-- Modal bantuan (memakai class modal global) -->
+<div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-card">
         <div class="modal-header">
-            <h3 class="modal-title"><i class="fas fa-info-circle text-primary mr-2"></i> Panduan Masuk Mahasiswa UKRIDA</h3>
-            <button class="modal-close" id="btnCloseHelpModal">&times;</button>
+            <h3 class="modal-title" id="helpModalTitle"><i class="fas fa-info-circle text-primary mr-2"></i> Panduan masuk mahasiswa UKRIDA</h3>
+            <button class="modal-close" id="btnCloseHelpModal" aria-label="Tutup">&times;</button>
         </div>
         <div class="modal-body">
-            <h4 class="h6 font-weight-bold mb-2">1. Masuk Menggunakan Akun Google UKRIDA:</h4>
-            <p class="text-muted text-small mb-3">
-                Gunakan alamat email resmi UKRIDA Anda (akhiran <code>@student.ukrida.ac.id</code>) untuk masuk instan dengan mengklik tombol "Masuk Cepat via Google Mail Kampus UKRIDA".
-            </p>
+            <h4 class="h6 font-weight-bold mb-2">1. Masuk dengan email kampus</h4>
+            <p class="text-muted text-small mb-3">Pakai email resmi UKRIDA (akhiran <code>@student.ukrida.ac.id</code>) lewat tombol "Masuk dengan email kampus UKRIDA".</p>
 
-            <h4 class="h6 font-weight-bold mb-2">2. Masuk Menggunakan NIM:</h4>
-            <p class="text-muted text-small mb-3">
-                Masukkan NIM 9-digit Anda beserta kata sandi portal akademik. Jika Anda mahasiswa baru, silakan gunakan kata sandi default yang diberikan saat registrasi kampus.
-            </p>
+            <h4 class="h6 font-weight-bold mb-2">2. Masuk dengan NIM</h4>
+            <p class="text-muted text-small mb-3">Masukkan NIM 9 digit dan kata sandi portal akademik. Mahasiswa baru memakai kata sandi default dari registrasi kampus.</p>
 
-            <h4 class="h6 font-weight-bold mb-2">3. Pusat Bantuan IT:</h4>
-            <p class="text-muted text-small mb-0">
-                Hubungi Biro Sistem Informasi UKRIDA melalui email <code>support@ukrida.ac.id</code> jika mengalami kendala login atau lupa kredensial.
-            </p>
+            <h4 class="h6 font-weight-bold mb-2">3. Pusat bantuan IT</h4>
+            <p class="text-muted text-small mb-0">Hubungi Biro Sistem Informasi UKRIDA di <code>support@ukrida.ac.id</code> jika tidak bisa masuk atau lupa kredensial.</p>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-primary" id="btnOkHelpModal">Saya Mengerti</button>
+            <button class="btn btn-primary" id="btnOkHelpModal">Mengerti</button>
         </div>
     </div>
 </div>
@@ -174,58 +150,5 @@
 {% block footer %}{% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Toggle Password Visibility
-    const toggleBtn = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('password');
-    const eyeIcon = document.getElementById('eyeIcon');
-
-    if (toggleBtn && passwordInput && eyeIcon) {
-        toggleBtn.addEventListener('click', () => {
-            const isPassword = passwordInput.type === 'password';
-            passwordInput.type = isPassword ? 'text' : 'password';
-            eyeIcon.className = isPassword ? 'far fa-eye-slash' : 'far fa-eye';
-        });
-    }
-
-    // Google SSO Mock
-    const googleBtn = document.getElementById('btnGoogleSSO');
-    if (googleBtn) {
-        googleBtn.addEventListener('click', () => {
-            document.getElementById('nim').value = '412022001';
-            document.getElementById('password').value = 'google_sso_verified';
-            Toast.show('Terautentikasi melalui Google Workspace UKRIDA!', 'success');
-            setTimeout(() => {
-                document.getElementById('loginForm').submit();
-            }, 600);
-        });
-    }
-
-    // Quick demo login
-    const demoBtn = document.getElementById('btnQuickDemo');
-    if (demoBtn) {
-        demoBtn.addEventListener('click', () => {
-            document.getElementById('nim').value = '412022001';
-            document.getElementById('password').value = 'demo1234';
-            document.getElementById('loginForm').submit();
-        });
-    }
-
-    // Help Modal
-    const helpModal = document.getElementById('helpModal');
-    const btnHelp = document.getElementById('btnHelpModal');
-    const btnCloseHelp = document.getElementById('btnCloseHelpModal');
-    const btnOkHelp = document.getElementById('btnOkHelpModal');
-
-    if (helpModal && btnHelp) {
-        btnHelp.addEventListener('click', () => helpModal.classList.add('show'));
-        btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('show'));
-        btnOkHelp.addEventListener('click', () => helpModal.classList.remove('show'));
-        helpModal.addEventListener('click', (e) => {
-            if (e.target === helpModal) helpModal.classList.remove('show');
-        });
-    }
-});
-</script>
+<script src="{% static 'js/auth.js' %}" defer></script>
 {% endblock %}

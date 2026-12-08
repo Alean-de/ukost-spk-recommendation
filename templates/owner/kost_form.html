@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Edit Kost: {{ kost.name }}{% else %}Tambah Listing Kost Baru{% endif %}{% endblock %}
+{% block nav_owner_create %}{% if not is_edit %}active{% endif %}{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/owner.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ow-page">
+    <div class="container">
+
+        <div class="ow-head">
+            <div>
+                <a href="{% url 'owner_kost_list' %}" class="ow-back"><i class="fas fa-arrow-left"></i> Kembali ke daftar listing</a>
+                <h1 class="ow-title">{% if is_edit %}Edit listing: {{ kost.name }}{% else %}Tambah kost baru{% endif %}</h1>
+            </div>
+            {% if is_edit %}
+            <span class="badge {{ kost.status_badge_class }}">Status: {{ kost.get_status_display }}</span>
+            {% endif %}
+        </div>
+
+        {% if is_edit and kost.status == 'revisi' and kost.owner_notes %}
+        <div class="ow-note" role="alert">
+            <strong><i class="fas fa-exclamation-triangle"></i> Catatan revisi dari administrator</strong>
+            {{ kost.owner_notes }}
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data" id="kostListingForm">
+            {% csrf_token %}
+
+            <div class="ow-cols">
+
+                <!-- KIRI: informasi, biaya, fasilitas -->
+                <div class="ow-stack">
+
+                    <section class="ow-section">
+                        <h2>Informasi dasar</h2>
+                        {% include 'owner/owner_field.html' with field=form.name label="Nama kost" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.gender_type label="Tipe hunian" %}
+                            {% include 'owner/owner_field.html' with field=form.room_size label="Dimensi kamar" %}
+                        </div>
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.room_available label="Kamar kosong" %}
+                            {% include 'owner/owner_field.html' with field=form.room_total label="Total kamar" %}
+                        </div>
+                        {% include 'owner/owner_field.html' with field=form.description label="Deskripsi hunian" hint="Jelaskan lingkungan, kebersihan, dan akses transportasi." %}
+                        {% include 'owner/owner_field.html' with field=form.rules label="Peraturan" hint="Tulis satu aturan per baris, misalnya: Tidak membawa hewan peliharaan." %}
+                    </section>
+
+                    <section class="ow-section">
+                        <h2>Biaya sewa dan ketentuan</h2>
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.price label="Harga sewa per bulan (Rp)" %}
+                            {% include 'owner/owner_field.html' with field=form.deposit label="Uang jaminan / deposit (Rp)" %}
+                        </div>
+                        <div class="ow-checks">
+                            <label class="ow-check" for="{{ form.no_deposit_required.id_for_label }}">
+                                {{ form.no_deposit_required }} Bebas uang jaminan
+                            </label>
+                            <label class="ow-check" for="{{ form.waiting_list.id_for_label }}">
+                                {{ form.waiting_list }} Kamar penuh / waiting list
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="ow-section">
+                        <h2>Fasilitas</h2>
+
+                        <h3>Fasilitas kamar</h3>
+                        <div class="ow-facs">
+                            {% for fac in facilities_pribadi %}
+                            <label class="ow-fac">
+                                <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
+                                <span><i class="{{ fac.icon }}"></i>{{ fac.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+
+                        <h3>Fasilitas bersama</h3>
+                        <div class="ow-facs">
+                            {% for fac in facilities_umum %}
+                            <label class="ow-fac">
+                                <input type="checkbox" name="facilities" value="{{ fac.id }}" {% if fac.id in current_facility_ids %}checked{% endif %}>
+                                <span><i class="{{ fac.icon }}"></i>{{ fac.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- KANAN: lokasi, foto, aksi -->
+                <div class="ow-stack">
+
+                    <section class="ow-section">
+                        <h2>Titik lokasi</h2>
+                        <p class="ow-section-note">Geser pin atau klik peta untuk menentukan koordinat.</p>
+                        <div id="mapPicker" role="application" aria-label="Peta pemilih lokasi kost"></div>
+
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.latitude label="Latitude" %}
+                            {% include 'owner/owner_field.html' with field=form.longitude label="Longitude" %}
+                        </div>
+                        {% include 'owner/owner_field.html' with field=form.address_details label="Alamat lengkap" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.district label="Kecamatan" %}
+                            {% include 'owner/owner_field.html' with field=form.city label="Kota" %}
+                        </div>
+                        {% include 'owner/owner_field.html' with field=form.location label="Label area ringkas" %}
+                        {% include 'owner/owner_field.html' with field=form.location_notes label="Petunjuk landmark" %}
+                        <div class="ow-grid ow-grid-2">
+                            {% include 'owner/owner_field.html' with field=form.distance_to_campus_1 label="Jarak ke Kampus 1 (m)" %}
+                            {% include 'owner/owner_field.html' with field=form.distance_to_campus_2 label="Jarak ke Kampus 2 (m)" %}
+                        </div>
+                    </section>
+
+                    <section class="ow-section">
+                        <h2>Foto properti</h2>
+                        {% include 'owner/owner_field.html' with field=form.main_image label="Foto utama" %}
+                        {% if is_edit and kost.main_image %}
+                        <img class="ow-preview" src="{{ kost.get_display_image }}" alt="Foto utama saat ini">
+                        {% endif %}
+                        <div class="ow-field">
+                            <label for="extraPhotos" class="ow-label">Foto tambahan (opsional)</label>
+                            <input type="file" id="extraPhotos" name="extra_photos" multiple accept="image/*">
+                        </div>
+                    </section>
+
+                    <section class="ow-section ow-actions">
+                        <button type="submit" name="submit_action" value="publish" class="ow-btn ow-btn-primary ow-btn-block">
+                            <i class="fas fa-paper-plane"></i> Kirim pengajuan listing
+                        </button>
+                        <button type="submit" name="submit_action" value="draft" class="ow-btn ow-btn-ghost ow-btn-block">
+                            <i class="fas fa-save"></i> Simpan sebagai draft
+                        </button>
+                    </section>
+
+                </div>
+
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/owner.js' %}" defer></script>
+{% endblock %}

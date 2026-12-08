@@ -4,139 +4,563 @@
 {% block title %}Hasil Rekomendasi Kost{% endblock %}
 {% block nav_rekomendasi %}active{% endblock %}
 
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   U-KOST  |  Hasil Rekomendasi
+   Warna brand dibaca dari --primary-* di static/css/style.css.
+   Semua class berawalan "rs-" agar tidak bentrok dengan CSS global.
+   ========================================================== */
+
+.rs-page {
+    --rs-ink: #17212b;
+    --rs-muted: #5f6b77;
+    --rs-line: #e1e7ef;
+    --rs-line-strong: #c8d2df;
+    --rs-canvas: #f5f8fc;
+    --rs-surface: #ffffff;
+    --rs-primary: var(--primary-500, #2563eb);
+    --rs-primary-deep: var(--primary-700, #1e3a8a);
+    --rs-primary-soft: var(--primary-50, #eff6ff);
+    --rs-warn: #b42318;
+    --rs-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+    font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--rs-ink);
+    background: var(--rs-canvas);
+    min-height: calc(100vh - 72px);
+    padding-bottom: 4rem;
+    line-height: 1.55;
+    overflow-x: clip;
+}
+
+.rs-page *:focus-visible { outline: 2px solid var(--rs-primary); outline-offset: 2px; }
+
+/* ---------- 1. Header ---------- */
+.rs-hero { background: var(--rs-primary-deep); color: #ffffff; padding: 2.5rem 0 2rem; }
+
+.rs-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+}
+
+.rs-hero h1 {
+    font-family: var(--rs-display);
+    font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.5rem 0;
+}
+
+.rs-hero-sub { margin: 0; color: rgba(255, 255, 255, 0.8); max-width: 54ch; }
+
+.rs-hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.rs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rs-btn-primary { background: var(--rs-primary); color: #ffffff; }
+.rs-btn-primary:hover { background: var(--rs-primary-deep); color: #ffffff; text-decoration: none; }
+.rs-btn-ghost { background: var(--rs-surface); color: var(--rs-ink); border-color: var(--rs-line-strong); }
+.rs-btn-ghost:hover { background: var(--rs-canvas); color: var(--rs-ink); text-decoration: none; }
+.rs-btn-light { background: #ffffff; color: var(--rs-primary-deep); }
+.rs-btn-light:hover { background: var(--rs-primary-soft); color: var(--rs-primary-deep); text-decoration: none; }
+.rs-btn-outline-light { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+.rs-btn-outline-light:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; text-decoration: none; }
+.rs-btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+
+.rs-prefs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 0;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.rs-pref { padding: 0 1.5rem; border-left: 1px solid rgba(255, 255, 255, 0.2); min-width: 0; }
+.rs-pref:first-child { padding-left: 0; border-left: 0; }
+.rs-pref-k { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.65); }
+.rs-pref-v { display: block; font-weight: 600; color: #ffffff; font-size: 0.98rem; }
+
+/* ---------- 2. Notice & toolbar ---------- */
+.rs-main { padding-top: 1.75rem; }
+
+.rs-notice {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.25rem;
+    background: var(--rs-primary-soft);
+    border-radius: 12px;
+    color: var(--rs-primary-deep);
+}
+
+.rs-notice i { margin-top: 0.2rem; }
+.rs-notice strong { display: block; margin-bottom: 0.15rem; }
+.rs-notice span { font-size: 0.92rem; }
+
+.rs-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.rs-toolbar-group { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; }
+
+.rs-count { font-family: var(--rs-display); font-size: 1.1rem; font-weight: 700; color: var(--rs-ink); }
+
+.rs-sort { display: flex; align-items: center; gap: 0.5rem; }
+.rs-sort label { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--rs-muted); }
+
+.rs-select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 40px;
+    padding: 0 34px 0 12px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--rs-ink);
+    background: var(--rs-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2366727d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+    border: 1px solid var(--rs-line-strong);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.rs-select:focus { outline: 0; border-color: var(--rs-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rs-primary) 20%, transparent); }
+
+.rs-seg {
+    display: inline-flex;
+    padding: 3px;
+    background: #e8edf4;
+    border-radius: 11px;
+}
+
+.rs-seg-btn {
+    padding: 0.4rem 0.9rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--rs-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.rs-seg-btn:hover { color: var(--rs-ink); }
+.rs-seg-btn.active { background: var(--rs-surface); color: var(--rs-primary-deep); }
+
+/* ---------- 3. Daftar peringkat ---------- */
+.rs-list { display: flex; flex-direction: column; gap: 1.25rem; }
+
+.rs-card {
+    display: flex;
+    background: var(--rs-surface);
+    border: 1px solid var(--rs-line);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.rs-card-top { border: 2px solid var(--rs-primary); }
+
+.rs-media { position: relative; width: 270px; flex-shrink: 0; min-height: 240px; background: #dfe6ef; }
+.rs-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.rs-rank {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    min-width: 2.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--rs-ink);
+    text-align: center;
+    font-family: var(--rs-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.rs-rank[data-rank="1"] { background: var(--rs-primary); color: #ffffff; }
+
+.rs-type {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 8px;
+    background: rgba(23, 33, 43, 0.82);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.rs-card .rs-fav {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.96);
+    color: #4b5763;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+}
+
+.rs-card .rs-fav:hover,
+.rs-card .rs-fav.active { color: #d92d20; }
+
+.rs-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1rem; padding: 1.2rem 1.4rem 1.25rem; }
+
+.rs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; }
+
+.rs-title { font-family: var(--rs-display); font-size: 1.3rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; margin: 0 0 0.3rem 0; }
+.rs-title a { color: var(--rs-ink); text-decoration: none; }
+.rs-title a:hover { color: var(--rs-primary-deep); }
+
+.rs-loc { margin: 0; font-size: 0.9rem; color: var(--rs-muted); }
+.rs-loc i { margin-right: 0.35rem; }
+
+.rs-score { flex-shrink: 0; text-align: right; line-height: 1; }
+.rs-score-num { display: block; font-family: var(--rs-display); font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--rs-primary-deep); font-variant-numeric: tabular-nums; }
+.rs-score-text { display: block; margin-top: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--rs-muted); }
+
+.rs-reason { padding: 0.9rem 1rem; border-radius: 12px; background: var(--rs-primary-soft); }
+.rs-reason strong { display: block; color: var(--rs-primary-deep); font-size: 0.92rem; margin-bottom: 0.3rem; }
+.rs-reason ul { margin: 0; padding-left: 1.1rem; color: #33475f; font-size: 0.88rem; }
+.rs-reason li { margin-bottom: 0.1rem; }
+
+.rs-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem 1.25rem; }
+
+.rs-bar-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: var(--rs-muted); margin-bottom: 0.3rem; }
+.rs-bar-label span:last-child { color: var(--rs-ink); font-variant-numeric: tabular-nums; }
+.rs-bar-track { height: 6px; border-radius: 6px; background: #e3e9f1; overflow: hidden; }
+.rs-bar-fill { height: 100%; border-radius: 6px; background: var(--rs-primary); }
+
+.rs-facs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.rs-fac {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 6px;
+    background: var(--rs-canvas);
+    color: #3b4753;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.rs-fac i { color: var(--rs-primary); font-size: 0.72rem; }
+.rs-fac-more { color: var(--rs-muted); }
+
+.rs-foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rs-line);
+}
+
+.rs-price { font-family: var(--rs-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rs-price small { display: block; margin-top: 0.15rem; font-family: 'Figtree', system-ui, sans-serif; font-size: 0.78rem; font-weight: 500; color: var(--rs-muted); letter-spacing: 0; }
+
+.rs-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+.rs-card .rs-compare {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    color: var(--rs-ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rs-card .rs-compare:hover { background: var(--rs-canvas); }
+.rs-card .rs-compare.active { background: var(--rs-primary-soft); border-color: var(--rs-primary); color: var(--rs-primary-deep); }
+.rs-card .rs-compare.is-full { background: var(--rs-canvas); color: #98a3ae; cursor: not-allowed; }
+.rs-compare-count { display: inline-block; min-width: 1.4em; margin-left: 0.2rem; padding: 0 0.4em; border-radius: 999px; background: var(--rs-primary); color: #ffffff; font-size: 0.78rem; line-height: 1.5; text-align: center; }
+
+.rs-empty { padding: 3rem 1rem; text-align: center; color: var(--rs-muted); background: var(--rs-surface); border: 1px dashed var(--rs-line-strong); border-radius: 16px; }
+.rs-empty p { margin: 0 0 1rem 0; }
+
+/* ---------- 4. Modal perhitungan skor ---------- */
+.rs-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.rs-modal.show { display: flex; }
+
+.rs-modal-card {
+    width: 100%;
+    max-width: 760px;
+    max-height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+    background: var(--rs-surface);
+    border-radius: 18px;
+    overflow: hidden;
+    color: var(--rs-ink);
+}
+
+.rs-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--rs-line); }
+.rs-modal-head h3 { font-family: var(--rs-display); font-size: 1.2rem; font-weight: 700; margin: 0; }
+
+.rs-modal-close { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--rs-muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.rs-modal-close:hover { background: var(--rs-canvas); color: var(--rs-ink); }
+
+.rs-modal-body { padding: 1.25rem 1.5rem; overflow-y: auto; font-size: 0.95rem; }
+.rs-modal-body h4 { font-family: var(--rs-display); font-size: 1.02rem; font-weight: 700; margin: 1.25rem 0 0.6rem 0; }
+.rs-modal-body p { margin: 0 0 0.5rem 0; color: #3b4753; }
+
+.rs-table-wrap { overflow-x: auto; }
+.rs-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.rs-table th { padding: 0.6rem 0.75rem; text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--rs-muted); border-bottom: 1px solid var(--rs-line-strong); white-space: nowrap; }
+.rs-table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--rs-line); vertical-align: top; }
+.rs-table code { color: var(--rs-primary-deep); background: var(--rs-primary-soft); padding: 0.1rem 0.4rem; border-radius: 5px; font-size: 0.85em; }
+
+.rs-tag { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.rs-tag-cost { background: #fdf1ef; color: var(--rs-warn); }
+.rs-tag-benefit { background: var(--rs-primary-soft); color: var(--rs-primary-deep); }
+
+.rs-formula { padding: 1.1rem 1rem; text-align: center; background: var(--rs-canvas); border-radius: 12px; }
+.rs-formula code { font-size: 1.1rem; font-weight: 700; color: var(--rs-primary-deep); background: transparent; }
+.rs-formula p { margin: 0.4rem 0 0 0; font-size: 0.85rem; color: var(--rs-muted); }
+
+.rs-modal-foot { display: flex; justify-content: flex-end; padding: 1rem 1.5rem; border-top: 1px solid var(--rs-line); }
+
+/* ---------- Bubble bandingkan ---------- */
+.rs-tray {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    padding: 0.65rem 0.75rem 0.65rem 1.1rem;
+    border-radius: 14px;
+    background: var(--rs-primary-deep);
+    color: #ffffff;
+    transform: translateX(-50%);
+}
+
+.rs-tray[hidden] { display: none; }
+.rs-tray-text { font-size: 0.9rem; }
+.rs-tray-text strong { font-family: var(--rs-display); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.rs-tray-actions { display: flex; gap: 0.5rem; }
+
+/* Beri ruang di bawah daftar agar bubble tidak menutupi kartu terakhir */
+.rs-page.has-tray { padding-bottom: 7rem; }
+
+@media (max-width: 767px) {
+    .rs-tray { width: calc(100% - 2rem); justify-content: space-between; }
+}
+
+/* ---------- 5. Responsif ---------- */
+@media (max-width: 991px) {
+    .rs-media { width: 220px; }
+}
+
+@media (max-width: 767px) {
+    .rs-hero { padding: 1.75rem 0 1.5rem; }
+    .rs-hero-actions { width: 100%; }
+    .rs-hero-actions .rs-btn { flex: 1 1 auto; }
+    .rs-prefs { gap: 0.9rem 0; }
+    .rs-pref { padding: 0 1rem; flex: 1 1 45%; border-left: 0; }
+    .rs-pref:first-child { padding-left: 1rem; }
+
+    .rs-toolbar-group { width: 100%; }
+    .rs-seg { width: 100%; overflow-x: auto; }
+    .rs-seg-btn { flex: 1; white-space: nowrap; }
+
+    .rs-card { flex-direction: column; }
+    .rs-media { width: 100%; min-height: 0; height: 200px; }
+    .rs-body { padding: 1rem 1.1rem 1.1rem; }
+    .rs-bars { grid-template-columns: 1fr; }
+    .rs-score-num { font-size: 1.8rem; }
+    .rs-foot { flex-wrap: wrap; }
+    .rs-actions { width: 100%; }
+    .rs-actions .rs-btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rs-page * { transition: none !important; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="result-page-wrapper">
-    <!-- Results Header -->
-    <div class="results-header-banner">
+<div class="rs-page">
+
+    <!-- Header & ringkasan preferensi -->
+    <header class="rs-hero">
         <div class="container">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="rs-hero-top">
                 <div>
-                    <span class="badge badge-accent mb-2">
-                        <i class="fas fa-check-circle"></i> Hasil Rekomendasi Berbasis SPK
-                    </span>
-                    <h1 class="results-title">Rekomendasi Cerdas Terpilih</h1>
-                    <p class="results-subtitle">
-                        5 pilihan kost yang paling sesuai dengan preferensi dan prioritasmu.
-                    </p>
+                    <h1>Rekomendasi kost terpilih</h1>
+                    <p class="rs-hero-sub">Hunian terbaik, diurutkan berdasarkan kesesuaian dengan kriteria dan prioritas Anda.</p>
                 </div>
-                <div class="header-actions">
-                    <a href="{% url 'cari_kost' %}" class="btn btn-outline-light">
-                        <i class="fas fa-sliders-h mr-1"></i> Sesuaikan Preferensi
+                <div class="rs-hero-actions">
+                    <a href="{% url 'cari_kost' %}" class="rs-btn rs-btn-outline-light">
+                        <i class="fas fa-sliders-h"></i> Sesuaikan preferensi
                     </a>
-                    <a href="{% url 'bandingkan' %}" class="btn btn-accent">
-                        <i class="fas fa-columns mr-1"></i> Buka Perbandingan
+                    <a href="{% url 'bandingkan' %}" class="rs-btn rs-btn-light">
+                        <i class="fas fa-columns"></i> Buka perbandingan <span class="rs-compare-count" id="rsCompareCount" style="display: none;">0</span>
                     </a>
                 </div>
             </div>
 
-            <!-- Active Filter Badges -->
-            <div class="pref-summary-tags mt-3">
-                <span class="pref-tag"><i class="fas fa-university mr-1"></i> Kampus: <span id="prefCampus" data-id="{{ campus.id }}">{{ campus.name|default:"-" }}</span></span>
-                <span class="pref-tag"><i class="fas fa-money-bill-wave mr-1"></i> Harga Mulai: <span id="prefPrice">&ge; Rp{{ prefs.min_price|floatformat:0 }}</span></span>
-                <span class="pref-tag"><i class="fas fa-route mr-1"></i> Jarak: <span id="prefDistance">{{ prefs.max_distance}} m</span></span>
-                <span class="pref-tag"><i class="fas fa-chart-pie mr-1"></i> Prioritas: <span id="prefWeight">{{ prefs.facilities }}</span></span>
+            <div class="rs-prefs">
+                <div class="rs-pref">
+                    <span class="rs-pref-k">Kampus</span>
+                    <span class="rs-pref-v" id="prefCampus" data-id="{{ campus.id }}">{{ campus.name|default:"UKRIDA Kampus 1 Tanjung Duren" }}</span>
+                </div>
+                <div class="rs-pref">
+                    <span class="rs-pref-k">Batas harga</span>
+                    <span class="rs-pref-v" id="prefPrice">{% if prefs.min_price %}Rp{{ prefs.min_price|floatformat:"0g" }}{% else %}Semua harga{% endif %}</span>
+                </div>
+                <div class="rs-pref">
+                    <span class="rs-pref-k">Jarak</span>
+                    <span class="rs-pref-v" id="prefDistance">{{ prefs.max_distance|default:"3000" }} m</span>
+                </div>
+                <div class="rs-pref">
+                    <span class="rs-pref-k">Fasilitas</span>
+                    <span class="rs-pref-v" id="prefWeight">{% if selected_facilities_names %}{{ selected_facilities_names|join:", " }}{% else %}Semua Fasilitas{% endif %}</span>
+                </div>
             </div>
         </div>
-    </div>
+    </header>
 
-    <div class="container mt-4 mb-5">
-        
-        <!-- Filter and Sort Bar -->
-        <div class="results-toolbar">
-            <div class="toolbar-left d-flex align-items-center flex-wrap gap-3">
-                <div class="d-flex align-items-center gap-2">
-                    <label for="sortSelect" class="toolbar-label mb-0"><i class="fas fa-sort-amount-down text-primary mr-1"></i> Urutkan:</label>
-                    <select id="sortSelect" class="form-control form-select form-select-sm" style="width: auto;">
-                        <option value="score_desc">Kecocokan Tertinggi (Skor SPK)</option>
-                        <option value="price_asc">Harga Terendah</option>
-                        <option value="price_desc">Harga Tertinggi</option>
-                        <option value="distance_asc">Jarak Terdekat</option>
-                        <!-- <option value="rating_desc">Rating Tertinggi</option> -->
+    <div class="container rs-main">
+
+        {% if is_fallback %}
+        <div class="rs-notice" role="status">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <strong>Rekomendasi alternatif ditemukan</strong>
+                <span>{{ fallback_reason }} Hasil di bawah tetap diperingkatkan secara akurat menggunakan metode TOPSIS sesuai bobot prioritas Anda.</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Urutkan & filter -->
+        <div class="rs-toolbar">
+            <div class="rs-toolbar-group">
+                <span class="rs-count" id="totalResultsCount">{{ recommended|length }} kost</span>
+                <div class="rs-sort">
+                    <label for="sortSelect">Urutkan</label>
+                    <select id="sortSelect" class="rs-select">
+                        <option value="score_desc">Kecocokan tertinggi</option>
+                        <option value="price_asc">Harga terendah</option>
+                        <option value="price_desc">Harga tertinggi</option>
+                        <option value="distance_asc">Jarak terdekat</option>
                     </select>
                 </div>
             </div>
 
-            <div class="toolbar-right d-flex align-items-center flex-wrap gap-2">
-                <div class="btn-group-filter">
-                    <button class="btn btn-sm btn-filter active" data-filter-type="all">Semua Tipe</button>
-                    <button class="btn btn-sm btn-filter" data-filter-type="Putra">Putra</button>
-                    <button class="btn btn-sm btn-filter" data-filter-type="Putri">Putri</button>
-                    <button class="btn btn-sm btn-filter" data-filter-type="Campur">Campur</button>
+            <div class="rs-toolbar-group">
+                <div class="rs-seg" role="group" aria-label="Filter tipe kost">
+                    <button type="button" class="rs-seg-btn active" data-filter-type="all">Semua tipe</button>
+                    <button type="button" class="rs-seg-btn" data-filter-type="Putra">Putra</button>
+                    <button type="button" class="rs-seg-btn" data-filter-type="Putri">Putri</button>
+                    <button type="button" class="rs-seg-btn" data-filter-type="Campur">Campur</button>
                 </div>
-                <button class="btn btn-sm btn-outline-secondary" id="btnResetFilter" title="Reset semua filter">
-                    <i class="fas fa-undo-alt mr-1"></i> Reset
+                <button type="button" class="rs-btn rs-btn-ghost rs-btn-sm" id="btnResetFilter" title="Reset semua filter">
+                    <i class="fas fa-undo-alt"></i> Reset
                 </button>
-                <button class="btn btn-sm btn-outline-primary" id="btnExplainSPK">
-                    <i class="fas fa-info-circle mr-1"></i> Transparansi Skor SPK
+                <button type="button" class="rs-btn rs-btn-ghost rs-btn-sm" id="btnExplainSPK">
+                    <i class="fas fa-calculator"></i> Cara skor dihitung
                 </button>
             </div>
         </div>
 
-        <!-- Kost Grid Results -->
-        <div class="kost-grid results-kost-grid" id="kostListContainer">
+        <!-- Hasil -->
+        <div class="rs-list" id="kostListContainer">
             {% for k in recommended %}
-            <div class="kost-card result-card" data-id="{{ k.id }}" data-room-type="{{ k.room_type }}" data-price="{{ k.price }}" data-distance="{{ k.distance }}" data-score="{{ k.score }}">
-                
-                <div class="kost-card-img-wrapper">
-                    <div class="kost-card-img-placeholder">
-                        <i class="fas fa-building fa-3x text-muted"></i>
-                    </div>
-                    
-                    {% if forloop.first %}
-                    <span class="badge-rank rank-1"><i class="fas fa-crown mr-1"></i> REKOMENDASI UTAMA</span>
-                    {% else %}
-                    <span class="badge-rank rank-{{ forloop.counter }}">#{{ forloop.counter }}</span>
-                    {% endif %}
-                    
-                    <button class="btn-favorite" data-action="toggle-favorite" data-id="{{ k.id }}" title="Simpan ke Favorit">
-                        <i class="far fa-heart"></i>
+            <article class="rs-card result-card{% if forloop.first %} rs-card-top{% endif %}" data-id="{{ k.id }}" data-room-type="{{ k.room_type }}" data-price="{{ k.price }}" data-distance="{{ k.distance }}" data-score="{{ k.score }}">
+
+                <div class="rs-media">
+                    <img src="{{ k.kost.get_display_image }}" alt="{{ k.kost.name }}" loading="lazy">
+                    <span class="rs-rank" data-rank="{{ forloop.counter }}">#{{ forloop.counter }}</span>
+                    <button type="button" class="btn-favorite rs-fav{% if k.is_favorite %} active{% endif %}" data-action="toggle-favorite" data-id="{{ k.id }}" title="{% if k.is_favorite %}Hapus dari favorit{% else %}Simpan ke favorit{% endif %}" aria-label="Simpan {{ k.kost.name }} ke favorit" aria-pressed="{% if k.is_favorite %}true{% else %}false{% endif %}">
+                        <i class="{% if k.is_favorite %}fas{% else %}far{% endif %} fa-heart"></i>
                     </button>
-                    
-                    <span class="badge-type">{{ k.room_type }}</span>
+                    <span class="rs-type">{{ k.room_type }}</span>
                 </div>
 
-                <div class="kost-card-body">
-                    <!-- Top Match Row -->
-                    <div class="kost-card-score-row">
-                        <div class="match-score">
-                            <!-- Kalikan skor preferensi TOPSIS (0-1) dengan 100 -->
-                            <span class="score-num">{% widthratio k.score 1 100 %}%</span>
-                            <span class="score-text">Cocok</span>
+                <div class="rs-body">
+                    <div class="rs-head">
+                        <div>
+                            <h3 class="rs-title"><a href="{% url 'detail_kost' k.id %}">{{ k.kost.name }}</a></h3>
+                            <p class="rs-loc">
+                                <i class="fas fa-map-marker-alt"></i>{{ k.distance }} m ke kampus. {{ k.kost.address_details }}
+                            </p>
                         </div>
-                        <!-- <div class="kost-rating">
-                            <i class="fas fa-star text-accent"></i>
-                            <span>{{ k.kost.rating|default:"4.5" }} / 5.0</span>
-                        </div> -->
+                        <div class="rs-score">
+                            <!-- Skor preferensi (0-1) dikali 100 -->
+                            <span class="rs-score-num">{% widthratio k.score 1 100 %}%</span>
+                            <span class="rs-score-text">cocok</span>
+                        </div>
                     </div>
 
-                    <!-- Title & Address -->
-                    <h3 class="kost-card-title">
-                        <a href="{% url 'detail_kost' k.id %}">{{ k.kost.name }}</a>
-                    </h3>
-
-                    <p class="kost-card-location">
-                        <i class="fas fa-map-marker-alt text-primary"></i>
-                        <span>{{ k.distance}} m ke kampus &bull; {{ k.kost.address_details }}</span>
-                    </p>
-
-                    <!-- Mini Baris Skor Kriteria Kuantitatif (Harga, Jarak, Fasilitas) -->
-                    <!-- <div class="score-breakdown-mini">
-                        <div class="mini-score-bar" title="Kelengkapan Fasilitas">
-                            <span class="mini-label">Skor Fasilitas ({{ k.facility_score }}%)</span>
-                            <div class="mini-bar-bg">
-                                <div class="mini-bar-val bg-warning" style="width: {{ k.facility_score }}%;"></div>
-                            </div>
-                        </div>
-                    </div> -->
-
                     {% if forloop.first %}
-                    <!-- Ranking Reason Explanation for Top Card -->
-                    <div class="p-3 mb-3 bg-light rounded border">
-                        <div class="font-weight-bold text-primary text-small mb-1">
-                            <i class="fas fa-lightbulb text-accent mr-1"></i> Kenapa kost ini mendapatkan ranking #1?
-                        </div>
-                        <ul class="text-small text-muted mb-0 pl-3">
-                            <li>Harga ({{ k.price_display }}), paling sesuai dengan batas harga yang kamu pilih.</li>
+                    <div class="rs-reason">
+                        <strong>Kenapa kost ini jadi pilihan utama?</strong>
+                        <ul>
+                            <li>Harga sesuai budget mahasiswa ({{ k.price_display }})</li>
                             <li>Jarak sangat dekat ke kampus ({{ k.distance }} m)</li>
                             <li>Wi-Fi cepat {{ k.wifi_speed|default:"tersedia" }}</li>
                             <li>Kamar mandi dalam &amp; AC aktif</li>
@@ -144,111 +568,117 @@
                     </div>
                     {% endif %}
 
-                    <!-- Score Breakdown Progress Mini-Bars -->
-                    <div class="score-breakdown-mini">
-                        <div class="mini-score-bar" title="Kesesuaian Harga: {{ k.scores.harga }}%">
-                            <span class="mini-label">Harga ({{ k.scores.harga }}%)</span>
-                            <div class="mini-bar-bg"><div class="mini-bar-val bg-primary" style="width: {{ k.scores.harga }}%;"></div></div>
+                    <div class="rs-bars">
+                        <div title="Kesesuaian harga: {{ k.scores.harga }}%">
+                            <div class="rs-bar-label"><span>Harga</span><span>{{ k.scores.harga }}%</span></div>
+                            <div class="rs-bar-track"><div class="rs-bar-fill" style="width: {{ k.scores.harga }}%;"></div></div>
                         </div>
-                        <div class="mini-score-bar" title="Kedekatan Jarak: {{ k.scores.jarak }}%">
-                            <span class="mini-label">Jarak ({{ k.scores.jarak }}%)</span>
-                            <div class="mini-bar-bg"><div class="mini-bar-val bg-info" style="width: {{ k.scores.jarak }}%;"></div></div>
+                        <div title="Kedekatan jarak: {{ k.scores.jarak }}%">
+                            <div class="rs-bar-label"><span>Jarak</span><span>{{ k.scores.jarak }}%</span></div>
+                            <div class="rs-bar-track"><div class="rs-bar-fill" style="width: {{ k.scores.jarak }}%;"></div></div>
                         </div>
-                        <div class="mini-score-bar" title="Kelengkapan Fasilitas: {{ k.scores.fasilitas }}%">
-                            <span class="mini-label">Fasilitas ({{ k.scores.fasilitas }}%)</span>
-                            <div class="mini-bar-bg"><div class="mini-bar-val bg-warning" style="width: {{ k.scores.fasilitas }}%;"></div></div>
+                        <div title="Kelengkapan fasilitas: {{ k.scores.fasilitas }}%">
+                            <div class="rs-bar-label"><span>Fasilitas</span><span>{{ k.scores.fasilitas }}%</span></div>
+                            <div class="rs-bar-track"><div class="rs-bar-fill" style="width: {{ k.scores.fasilitas }}%;"></div></div>
                         </div>
                     </div>
 
-                    <!-- Facilities Chips -->
-                    <div class="kost-card-chips">
+                    <div class="rs-facs">
                         {% for f in k.facilities|slice:":3" %}
-                        <span class="chip-sm"><i class="fas fa-check text-success"></i> {{ f }}</span>
+                        <span class="rs-fac"><i class="fas fa-check"></i> {{ f }}</span>
                         {% endfor %}
                         {% if k.facilities|length > 3 %}
-                        <span class="chip-sm text-muted">+{{ k.facilities|length|add:"-3" }} lainnya</span>
+                        <span class="rs-fac rs-fac-more">+{{ k.facilities|length|add:"-3" }} lainnya</span>
                         {% endif %}
                     </div>
 
-                    <!-- Price & Actions -->
-                    <div class="kost-card-footer">
-                        <div class="kost-price">
-                            <span class="price-amount">{{ k.price_display }}</span>
-                            <span class="price-period">/ bulan</span>
+                    <div class="rs-foot">
+                        <div class="rs-price">
+                            {{ k.price_display }}
+                            <small>per bulan</small>
                         </div>
-                        
-                        <div class="kost-card-actions">
-                            <button class="btn-icon btn-outline-secondary btn-compare" data-action="toggle-compare" data-id="{{ k.id }}" title="Bandingkan">
-                                <i class="fas fa-columns"></i>
+                        <div class="rs-actions">
+                            <button type="button" class="rs-compare{% if k.id|stringformat:'s' in compare_state.ids %} active{% endif %}" data-compare-id="{{ k.id }}" data-name="{{ k.kost.name }}" title="Tambahkan ke bandingkan" aria-label="Tambahkan {{ k.kost.name }} ke bandingkan" aria-pressed="{% if k.id|stringformat:'s' in compare_state.ids %}true{% else %}false{% endif %}">
+                                <i class="fas {% if k.id|stringformat:'s' in compare_state.ids %}fa-check{% else %}fa-columns{% endif %}"></i>
                             </button>
-                            <a href="{% url 'detail_kost' k.id %}" class="btn btn-primary btn-sm">
-                                Lihat Detail
-                            </a>
+                            <a href="{% url 'detail_kost' k.id %}" class="rs-btn rs-btn-primary">Lihat detail</a>
                         </div>
                     </div>
-
                 </div>
 
-            </div>
+            </article>
             {% empty %}
-                <p class="text-muted">Tidak ada kost yang cocok dengan filter kamu.</p>
+            <div class="rs-empty">
+                <p>Tidak ada kost yang cocok dengan filter yang dipilih.</p>
+                <a href="{% url 'cari_kost' %}" class="rs-btn rs-btn-primary">Ubah preferensi</a>
+            </div>
             {% endfor %}
         </div>
 
     </div>
+
+    <!-- Bubble bandingkan -->
+    <div class="rs-tray" id="compareTray" role="status" aria-live="polite" hidden>
+        <span class="rs-tray-text"><strong id="compareCount">0</strong> kost dipilih untuk dibandingkan</span>
+        <div class="rs-tray-actions">
+            <button type="button" class="rs-btn rs-btn-outline-light rs-btn-sm" id="btnClearCompareTray">Kosongkan</button>
+            <a href="{% url 'bandingkan' %}" class="rs-btn rs-btn-light rs-btn-sm">Bandingkan</a>
+        </div>
+    </div>
+
 </div>
 
-<!-- Modal SPK Explanation -->
-<div class="modal-overlay" id="spkModal">
-    <div class="modal-card modal-lg">
-        <div class="modal-header">
-            <h3 class="modal-title"><i class="fas fa-calculator text-primary mr-2"></i> Transparansi Formula Perhitungan SPK</h3>
-            <button class="modal-close" id="btnCloseSpkModal">&times;</button>
+<!-- Modal penjelasan skor -->
+<div class="rs-modal" id="spkModal" role="dialog" aria-modal="true" aria-labelledby="spkModalTitle">
+    <div class="rs-modal-card">
+        <div class="rs-modal-head">
+            <h3 id="spkModalTitle">Cara skor dihitung</h3>
+            <button type="button" class="rs-modal-close" id="btnCloseSpkModal" aria-label="Tutup">&times;</button>
         </div>
-        <div class="modal-body">
+        <div class="rs-modal-body">
             <p>
-                Sistem Pendukung Keputusan (SPK) pada U Kost menggunakan metode **Simple Additive Weighting (SAW)** yang terstandarisasi untuk memastikan rekomendasi bersifat obyektif, transparan, dan dapat dipertanggungjawabkan.
+                Sistem Pendukung Keputusan (SPK) pada U Kost menggunakan metode <strong>Simple Additive Weighting (SAW)</strong> yang terstandarisasi untuk memastikan rekomendasi bersifat obyektif, transparan, dan dapat dipertanggungjawabkan.
             </p>
 
-            <h4 class="font-weight-600 mt-3 mb-2">1. Normalisasi Kriteria:</h4>
-            <div class="table-responsive mb-3">
-                <table class="table table-bordered table-sm text-small">
-                    <thead class="thead-light">
+            <h4>1. Normalisasi kriteria</h4>
+            <div class="rs-table-wrap">
+                <table class="rs-table">
+                    <thead>
                         <tr>
                             <th>Kriteria</th>
-                            <th>Sifat (Attribute)</th>
-                            <th>Rumus Normalisasi</th>
+                            <th>Sifat</th>
+                            <th>Rumus normalisasi</th>
                             <th>Keterangan</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>Harga Sewa</strong></td>
-                            <td><span class="badge badge-danger">Cost (Biaya)</span></td>
+                            <td><strong>Harga sewa</strong></td>
+                            <td><span class="rs-tag rs-tag-cost">Cost (biaya)</span></td>
                             <td><code>Rij = Min(X) / Xij</code></td>
                             <td>Harga lebih murah memperoleh skor lebih tinggi</td>
                         </tr>
                         <tr>
-                            <td><strong>Jarak ke Kampus</strong></td>
-                            <td><span class="badge badge-danger">Cost (Jarak)</span></td>
+                            <td><strong>Jarak ke kampus</strong></td>
+                            <td><span class="rs-tag rs-tag-cost">Cost (jarak)</span></td>
                             <td><code>Rij = Min(X) / Xij</code></td>
                             <td>Jarak lebih dekat memperoleh skor lebih tinggi</td>
                         </tr>
                         <tr>
-                            <td><strong>Kelengkapan Fasilitas</strong></td>
-                            <td><span class="badge badge-success">Benefit (Manfaat)</span></td>
+                            <td><strong>Kelengkapan fasilitas</strong></td>
+                            <td><span class="rs-tag rs-tag-benefit">Benefit (manfaat)</span></td>
                             <td><code>Rij = Xij / Max(X)</code></td>
                             <td>Fasilitas lebih lengkap bernilai lebih tinggi</td>
                         </tr>
                         <tr>
-                            <td><strong>Keamanan Lingkungan</strong></td>
-                            <td><span class="badge badge-success">Benefit (Manfaat)</span></td>
+                            <td><strong>Keamanan lingkungan</strong></td>
+                            <td><span class="rs-tag rs-tag-benefit">Benefit (manfaat)</span></td>
                             <td><code>Rij = Xij / Max(X)</code></td>
-                            <td>CCTV & Security 24 Jam bernilai maksimal</td>
+                            <td>CCTV &amp; security 24 jam bernilai maksimal</td>
                         </tr>
                         <tr>
-                            <td><strong>Rating & Kebersihan</strong></td>
-                            <td><span class="badge badge-success">Benefit (Manfaat)</span></td>
+                            <td><strong>Rating &amp; kebersihan</strong></td>
+                            <td><span class="rs-tag rs-tag-benefit">Benefit (manfaat)</span></td>
                             <td><code>Rij = Xij / Max(X)</code></td>
                             <td>Rating kepuasan pengguna terdahulu</td>
                         </tr>
@@ -256,45 +686,111 @@
                 </table>
             </div>
 
-            <h4 class="font-weight-600 mt-3 mb-2">2. Perhitungan Nilai Akhir (Preferensi Vi):</h4>
-            <div class="formula-box p-3 bg-light rounded text-center mb-3">
-                <code class="font-weight-bold" style="font-size: 1.1rem; color: var(--primary-600);">
-                    Skor Akhir (Vi) = &sum; ( Wj &times; Rij ) &times; 100%
-                </code>
-                <p class="text-muted text-small mt-1 mb-0">Di mana Wj adalah bobot prioritas kriteria yang ditentukan pengguna.</p>
+            <h4>2. Perhitungan nilai akhir (preferensi Vi)</h4>
+            <div class="rs-formula">
+                <code>Skor Akhir (Vi) = &sum; ( Wj &times; Rij ) &times; 100%</code>
+                <p>Wj adalah bobot prioritas kriteria yang ditentukan pengguna.</p>
             </div>
         </div>
-        <div class="modal-footer">
-            <button class="btn btn-primary" id="btnOkSpkModal">Saya Mengerti</button>
+        <div class="rs-modal-foot">
+            <button type="button" class="rs-btn rs-btn-primary" id="btnOkSpkModal">Saya mengerti</button>
         </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if compare_state %}{{ compare_state|json_script:"compare-state" }}{% endif %}
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Load search prefs in summary tags
-    let saved = {};
-    try {
-        saved = JSON.parse(localStorage.getItem('search_prefs') || '{}');
-    } catch (e) {
-        console.log("No saved search prefs found");
-    }
+// Skor TOPSIS tersimpan di request.session oleh view (tidak perlu localStorage).
+// Isi awal daftar bandingkan dari server agar tombol dan badge langsung benar.
+(function () {
+    const el = document.getElementById('compare-state');
+    if (!el || !window.UKostCompare) return;
+    try { window.UKostCompare.init(JSON.parse(el.textContent)); } catch (e) { /* diisi lewat refresh() */ }
+})();
 
-    if (saved.campus === '2') {
-        document.getElementById('prefCampus').textContent = 'UKRIDA Kampus 2 Kedoya';
-    }
-    if (saved.min_price) {
-        document.getElementById('prefPrice').textContent = 'Rp' + parseInt(saved.min_price).toLocaleString('id-ID');
-    }
-    if (saved.max_distance) {
-        document.getElementById('prefDistance').textContent = parseFloat(saved.max_distance).toFixed(1) + ' m';
+document.addEventListener('DOMContentLoaded', () => {
+    // Favorit: tersimpan di akun dan tampil di Profil > Favorit
+    const CSRF_TOKEN = '{{ csrf_token }}';
+    const notify = (msg, type) => {
+        if (typeof Toast !== 'undefined' && Toast.show) Toast.show(msg, type);
+    };
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="toggle-favorite"]');
+        if (!btn || btn.disabled) return;
+        btn.disabled = true;
+
+        fetch('/api/favorite/' + encodeURIComponent(btn.dataset.id) + '/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRFToken': CSRF_TOKEN }
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(data => {
+            if (data.status !== 'success') throw new Error('Gagal');
+            const on = !!data.is_favorite;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', String(on));
+            btn.title = on ? 'Hapus dari favorit' : 'Simpan ke favorit';
+            const icon = btn.querySelector('i');
+            icon.classList.toggle('fas', on);
+            icon.classList.toggle('far', !on);
+            notify(data.message, on ? 'success' : 'info');
+        })
+        .catch(err => {
+            console.error('Gagal mengubah favorit:', err);
+            notify('Favorit belum tersimpan. Coba lagi atau masuk ke akunmu.', 'warning');
+        })
+        .finally(() => { btn.disabled = false; });
+    });
+
+    // Tombol bandingkan pada kartu: tersambung ke daftar bandingkan di session
+    if (window.UKostCompare) {
+        const heroCount = document.getElementById('rsCompareCount');
+
+        window.UKostCompare.bind('.rs-compare', (btn, info) => {
+            const name = btn.dataset.name || 'kost ini';
+            btn.classList.toggle('active', info.added);
+            btn.classList.toggle('is-full', info.blocked);
+            btn.setAttribute('aria-pressed', String(info.added));
+            btn.setAttribute('aria-disabled', String(info.blocked));
+            btn.querySelector('i').className = 'fas ' + (info.added ? 'fa-check' : 'fa-columns');
+            btn.title = info.added
+                ? 'Hapus dari bandingkan'
+                : (info.blocked ? 'Slot bandingkan penuh (' + info.count + '/' + info.max + ')' : 'Tambahkan ke bandingkan');
+            btn.setAttribute('aria-label', (info.added ? 'Hapus ' : 'Tambahkan ') + name + (info.added ? ' dari bandingkan' : ' ke bandingkan'));
+        });
+
+        // Jumlah di tombol hero + bubble mengambang di bawah layar
+        const tray = document.getElementById('compareTray');
+        const trayCount = document.getElementById('compareCount');
+        const page = document.querySelector('.rs-page');
+
+        const renderCompareUi = (info) => {
+            if (heroCount) {
+                heroCount.textContent = info.count;
+                heroCount.style.display = info.count ? 'inline-block' : 'none';
+            }
+            if (tray && trayCount) {
+                trayCount.textContent = info.count;
+                tray.hidden = info.count === 0;
+                if (page) page.classList.toggle('has-tray', info.count > 0);
+            }
+        };
+        window.UKostCompare.onChange(renderCompareUi);
+        renderCompareUi(window.UKostCompare.snapshot());
+
+        const clearBtn = document.getElementById('btnClearCompareTray');
+        if (clearBtn) clearBtn.addEventListener('click', () => window.UKostCompare.clear());
     }
 
     // Sort & Filter Handlers
     const sortSelect = document.getElementById('sortSelect');
-    const filterButtons = document.querySelectorAll('.btn-filter');
+    const filterButtons = document.querySelectorAll('.rs-seg-btn');
     const container = document.getElementById('kostListContainer');
     const cards = Array.from(document.querySelectorAll('.result-card'));
 
@@ -315,7 +811,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sortVal === 'price_asc') return parseInt(a.dataset.price) - parseInt(b.dataset.price);
             if (sortVal === 'price_desc') return parseInt(b.dataset.price) - parseInt(a.dataset.price);
             if (sortVal === 'distance_asc') return parseFloat(a.dataset.distance) - parseFloat(b.dataset.distance);
-            // if (sortVal === 'rating_desc') return parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating);
             return 0;
         });
 
@@ -323,15 +818,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cards.forEach(c => c.style.display = 'none');
         visibleCards.forEach((c, idx) => {
             c.style.display = 'flex';
-            const rankBadge = c.querySelector('.badge-rank');
+            const rankBadge = c.querySelector('.rs-rank');
             if (rankBadge) {
                 rankBadge.textContent = '#' + (idx + 1);
-                rankBadge.className = 'badge-rank rank-' + (idx + 1 <= 3 ? idx + 1 : 'other');
+                rankBadge.dataset.rank = idx + 1 <= 3 ? String(idx + 1) : 'other';
             }
             container.appendChild(c);
-        }); 
+        });
 
-        // Ganti baris ini di JS result.html:
         const totalCountElem = document.getElementById('totalResultsCount');
         if (totalCountElem) {
             totalCountElem.textContent = visibleCards.length + ' kost';
@@ -357,7 +851,9 @@ document.addEventListener('DOMContentLoaded', () => {
             filterButtons.forEach(b => b.classList.toggle('active', b.dataset.filterType === 'all'));
             sortSelect.value = 'score_desc';
             renderList();
-            Toast.show('Filter & pengurutan di-reset ke setelan awal', 'info');
+            if (typeof Toast !== 'undefined' && Toast.show) {
+                Toast.show('Filter & pengurutan di-reset ke setelan awal', 'info');
+            }
         });
     }
 
@@ -374,7 +870,13 @@ document.addEventListener('DOMContentLoaded', () => {
         spkModal.addEventListener('click', (e) => {
             if (e.target === spkModal) spkModal.classList.remove('show');
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') spkModal.classList.remove('show');
+        });
     }
+
+    // Initial render
+    renderList();
 });
 </script>
 {% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Pemilik Kost{% endblock %}
+{% block nav_owner_dash %}active{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/owner.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ow-page">
+    <div class="container">
+
+        <div class="ow-head">
+            <div>
+                <h1 class="ow-title">Panel pengelolaan kost</h1>
+                <p class="ow-sub">Kelola properti, ketersediaan kamar, dan pantau status verifikasi listing.</p>
+            </div>
+            <a href="{% url 'owner_kost_create' %}" class="ow-btn ow-btn-primary">
+                <i class="fas fa-plus"></i> Tambah kost baru
+            </a>
+        </div>
+
+        <div class="ow-stats">
+            <div class="ow-stat"><span>Total properti</span><strong>{{ total_kost }}</strong></div>
+            <div class="ow-stat"><span>Terverifikasi / aktif</span><strong>{{ aktif_count }}</strong></div>
+            <div class="ow-stat"><span>Menunggu review</span><strong>{{ menunggu_count }}</strong></div>
+            <div class="ow-stat"><span>Kamar kosong</span><strong>{{ total_rooms_avail }}</strong></div>
+        </div>
+
+        <div class="ow-card">
+            <div class="ow-card-head">
+                <h2>Properti kost terbaru</h2>
+                <a href="{% url 'owner_kost_list' %}" class="ow-link">Lihat semua listing</a>
+            </div>
+
+            <div class="ow-table-wrap">
+                <table class="ow-table">
+                    <thead>
+                        <tr>
+                            <th>Foto</th>
+                            <th>Nama dan lokasi</th>
+                            <th>Tipe dan kamar</th>
+                            <th>Harga sewa</th>
+                            <th>Status verifikasi</th>
+                            <th class="end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in recent_kosts %}
+                        <tr>
+                            <td><img src="{{ k.get_display_image }}" alt="{{ k.name }}" loading="lazy"></td>
+                            <td>
+                                <span class="ow-name">{{ k.name }}</span>
+                                <span class="ow-meta">{{ k.location }}, {{ k.city }}</span>
+                            </td>
+                            <td>
+                                <span class="ow-tag">{{ k.get_gender_type_display }}</span>
+                                <span class="ow-meta">Sisa {{ k.room_available }} dari {{ k.room_total }} kamar</span>
+                            </td>
+                            <td>
+                                <span class="ow-price">{{ k.formatted_price }}</span>
+                                <span class="ow-meta">per bulan</span>
+                            </td>
+                            <td>
+                                <span class="badge {{ k.status_badge_class }}">{{ k.get_status_display }}</span>
+                                {% if k.status == 'revisi' and k.owner_notes %}
+                                <p class="ow-rev">Catatan: {{ k.owner_notes }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="end">
+                                <div class="ow-acts">
+                                    <a href="{% url 'detail_kost' k.id %}" target="_blank" rel="noopener" class="ow-ic" title="Pratinjau listing" aria-label="Pratinjau {{ k.name }}"><i class="fas fa-eye"></i></a>
+                                    <a href="{% url 'owner_kost_edit' k.id %}" class="ow-ic" title="Edit data" aria-label="Edit {{ k.name }}"><i class="fas fa-edit"></i></a>
+                                    <a href="{% url 'owner_kost_toggle_status' k.id %}" class="ow-ic" title="Aktifkan atau nonaktifkan" aria-label="Ubah status {{ k.name }}"><i class="fas fa-power-off"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="ow-empty">
+                                    <p>Belum ada listing yang didaftarkan.</p>
+                                    <a href="{% url 'owner_kost_create' %}" class="ow-btn ow-btn-primary">Tambah kost pertamamu</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
