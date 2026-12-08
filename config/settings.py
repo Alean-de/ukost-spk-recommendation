@@ -13,11 +13,11 @@ DEBUG = True
 ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
-    '.trycloudflare.com',
+    '.vercel.app',
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://*.trycloudflare.com',
+    'https://*.vercel.app',
 ]
 
 INSTALLED_APPS = [
