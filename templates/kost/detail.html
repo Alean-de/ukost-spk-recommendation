@@ -108,7 +108,7 @@
 .dt-main { padding-top: 1.75rem; }
 .dt-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
 .dt-content { display: grid; gap: 1.1rem; min-width: 0; }
-.dt-aside { position: sticky; top: 16px; display: grid; gap: 1.1rem; }
+.dt-aside { position: sticky; top: calc(var(--navbar-height, 64px) + 16px); display: grid; gap: 1.1rem; }
 
 .dt-card { padding: 1.4rem; background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: 16px; }
 .dt-card > h2 { margin: 0 0 1rem 0; font-family: var(--dt-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
@@ -121,6 +121,7 @@
 .dt-gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 460px; object-fit: cover; }
 .dt-gallery-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; aspect-ratio: 16 / 9; max-height: 460px; color: rgba(255, 255, 255, 0.75); }
 .dt-gallery-empty i { font-size: 3rem; opacity: 0.6; }
+.dt-hero h1, .dt-address, .dt-spec strong, .dt-pill { overflow-wrap: anywhere; }
 .dt-gallery-note { position: absolute; left: 0.9rem; bottom: 0.9rem; padding: 0.15rem 0.65rem; border-radius: 6px; background: rgba(15, 23, 42, 0.8); color: #ffffff; font-size: 0.78rem; font-weight: 600; }
 
 /* ---------- Jarak ---------- */
@@ -131,7 +132,7 @@
 .dt-dist span { font-size: 0.85rem; color: var(--dt-muted); }
 
 /* ---------- Spesifikasi ---------- */
-.dt-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; }
+.dt-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.8rem; }
 .dt-spec { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0.9rem; border: 1px solid var(--dt-line); border-radius: 12px; }
 .dt-spec-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: var(--dt-primary-soft); color: var(--dt-primary); }
 .dt-spec small { display: block; font-size: 0.8rem; color: var(--dt-muted); }
@@ -156,13 +157,15 @@
 .dt-map-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
 .dt-map-head h2 { margin: 0 0 0.15rem 0; }
 .dt-map-head p { margin: 0; font-size: 0.88rem; color: var(--dt-muted); }
-.dt-map { width: 100%; height: 320px; border: 1px solid var(--dt-line); border-radius: 12px; z-index: 1; }
+.dt-map { width: 100%; height: 320px; border: 1px solid var(--dt-line); border-radius: 12px; background: #e8edf4; z-index: 1; }
+.dt-map .leaflet-popup-content { margin: 0.7rem 0.9rem; font-family: 'Figtree', system-ui, sans-serif; font-size: 0.9rem; line-height: 1.4; }
+.dt-map-error { display: flex; align-items: center; justify-content: center; height: 100%; padding: 1rem; text-align: center; font-size: 0.9rem; color: var(--dt-muted); }
 .dt-note { margin: 0.8rem 0 0 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--dt-canvas); border: 1px solid var(--dt-line); font-size: 0.88rem; color: #3b4753; }
 
 /* ---------- Kartu harga ---------- */
 .dt-price-label { font-size: 0.85rem; font-weight: 600; color: var(--dt-muted); }
 .dt-price { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.1rem 0 0.2rem 0; }
-.dt-price strong { font-family: var(--dt-display); font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; color: var(--dt-primary-deep); }
+.dt-price strong { font-family: var(--dt-display); font-size: clamp(1.5rem, 6vw, 1.8rem); font-weight: 700; letter-spacing: -0.02em; color: var(--dt-primary-deep); }
 .dt-price span { color: var(--dt-muted); }
 .dt-deposit { margin: 0; font-size: 0.88rem; color: var(--dt-muted); }
 .dt-deposit .is-free { color: #166534; font-weight: 600; }
@@ -176,7 +179,7 @@
 .dt-badge-full { background: #fef3f2; color: var(--dt-warn); }
 
 .dt-actions { display: grid; gap: 0.6rem; }
-.dt-actions-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.dt-actions-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 0.6rem; }
 .dt-contact-note { margin: 0.6rem 0 0 0; font-size: 0.82rem; color: var(--dt-muted); text-align: center; }
 
 .dt-owner { display: flex; align-items: center; gap: 0.8rem; }
@@ -188,6 +191,13 @@
 @media (max-width: 991px) {
     .dt-layout { grid-template-columns: minmax(0, 1fr); }
     .dt-aside { position: static; }
+
+    /* Layar sempit: foto, lalu harga dan kontak, baru rincian */
+    .dt-layout { gap: 1.1rem; }
+    .dt-content { display: contents; }
+    .dt-content > .dt-gallery { order: 0; }
+    .dt-aside { order: 1; }
+    .dt-content > :not(.dt-gallery) { order: 2; }
 }
 
 @media (max-width: 767px) {
@@ -196,6 +206,7 @@
     .dt-card { padding: 1.15rem; }
     .dt-distance { grid-template-columns: minmax(0, 1fr); }
     .dt-map { height: 260px; }
+    .dt-gallery img, .dt-gallery-empty { aspect-ratio: 4 / 3; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -406,12 +417,18 @@
                             <h2 id="dtLokasi">Lokasi dan titik peta</h2>
                             <p>{{ kost.address_details|default:kost.location }}</p>
                         </div>
-                        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ kost.latitude|default:'-6.1702'|unlocalize }},{{ kost.longitude|default:'106.7825'|unlocalize }}" target="_blank" rel="noopener noreferrer" class="dt-btn dt-btn-ghost dt-btn-sm">
+                        <a href="https://www.google.com/maps/search/?api=1&amp;query={% if kost.latitude and kost.longitude %}{{ kost.latitude|unlocalize }},{{ kost.longitude|unlocalize }}{% else %}{{ kost.address_details|default:kost.location|urlencode }}{% endif %}" target="_blank" rel="noopener noreferrer" class="dt-btn dt-btn-ghost dt-btn-sm">
                             Buka di Google Maps <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                         </a>
                     </div>
 
-                    <div id="kostDetailMap" class="dt-map" role="region" aria-label="Peta lokasi {{ kost.name }}"></div>
+                    {% if kost.latitude and kost.longitude %}
+                    <div id="kostDetailMap" class="dt-map" role="region" aria-label="Peta lokasi {{ kost.name }}"
+                         data-lat="{{ kost.latitude|unlocalize }}" data-lng="{{ kost.longitude|unlocalize }}"
+                         data-name="{{ kost.name }}" data-address="{{ kost.address_details|default:kost.location }}"></div>
+                    {% else %}
+                    <p class="dt-note">Titik peta kost ini belum diisi oleh pemilik. Gunakan alamat di atas atau tombol Google Maps untuk mencari lokasinya.</p>
+                    {% endif %}
 
                     {% if is_db_kost and kost.location_notes %}
                     <p class="dt-note"><strong>Petunjuk landmark:</strong> {{ kost.location_notes }}</p>
@@ -515,29 +532,84 @@ const notifyUser = (msg, type = 'info') => {
     }
 };
 
+// ---- Peta (Leaflet) ----
+// Memakai Leaflet dari base.html bila sudah ada. Jika CSS atau JS-nya belum dimuat, halaman ini memuatnya sendiri.
+const LEAFLET_CDN = {
+    css: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+    cssHash: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=',
+    js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    jsHash: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='
+};
+
+const loadLeaflet = () => new Promise((resolve, reject) => {
+    if (!document.querySelector('link[href*="leaflet"]')) {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = LEAFLET_CDN.css;
+        css.integrity = LEAFLET_CDN.cssHash;
+        css.crossOrigin = '';
+        document.head.appendChild(css);
+    }
+    if (typeof L !== 'undefined') return resolve();
+
+    const js = document.createElement('script');
+    js.src = LEAFLET_CDN.js;
+    js.integrity = LEAFLET_CDN.jsHash;
+    js.crossOrigin = '';
+    js.onload = () => resolve();
+    js.onerror = () => reject(new Error('Leaflet gagal dimuat'));
+    document.head.appendChild(js);
+});
+
+const initKostMap = () => {
+    const mapEl = document.getElementById('kostDetailMap');
+    if (!mapEl) return;
+
+    const lat = parseFloat(mapEl.dataset.lat);
+    const lng = parseFloat(mapEl.dataset.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        mapEl.innerHTML = '<div class="dt-map-error">Koordinat kost ini tidak valid. Gunakan tombol Google Maps di atas.</div>';
+        return;
+    }
+
+    // Scroll mouse tidak memperbesar peta sampai peta diklik; di layar sentuh peta tidak menjebak geseran halaman
+    const map = L.map(mapEl, { scrollWheelZoom: false, dragging: !L.Browser.mobile }).setView([lat, lng], 16);
+    map.on('focus', () => map.scrollWheelZoom.enable());
+    map.on('blur', () => map.scrollWheelZoom.disable());
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        // Django mengirim Referrer-Policy: same-origin secara bawaan, sehingga server tile OSM tidak menerima Referer dan bisa menolak tile
+        referrerPolicy: 'origin',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+
+    // Isi popup dibuat sebagai teks agar nama atau alamat tidak dibaca sebagai HTML
+    const popup = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = mapEl.dataset.name || '';
+    popup.append(title);
+    if (mapEl.dataset.address) {
+        popup.append(document.createElement('br'), document.createTextNode(mapEl.dataset.address));
+    }
+
+    const marker = L.marker([lat, lng], { title: mapEl.dataset.name || '' }).addTo(map).bindPopup(popup, { maxWidth: 240 });
+    if (window.innerWidth > 640) marker.openPopup();   // di layar kecil popup menutupi peta
+
+    // Ukur ulang bila kotak peta berubah ukuran (rotasi layar, perubahan tata letak)
+    if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+    window.addEventListener('load', () => map.invalidateSize());
+};
+
 document.addEventListener('DOMContentLoaded', () => {
 
     /* ---------- Peta ---------- */
 
-    const mapEl = document.getElementById('kostDetailMap');
-    if (mapEl && typeof L !== 'undefined') {
-        const lat = {{ kost.latitude|default:"-6.1702"|unlocalize }};
-        const lng = {{ kost.longitude|default:"106.7825"|unlocalize }};
-
-        const map = L.map(mapEl).setView([lat, lng], 16);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(map);
-
-        // Isi popup dibuat sebagai teks agar nama atau alamat tidak dibaca sebagai HTML
-        const popup = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = "{{ kost.name|escapejs }}";
-        popup.append(title, document.createElement('br'), document.createTextNode("{{ kost.address_details|default:kost.location|escapejs }}"));
-
-        L.marker([lat, lng]).addTo(map).bindPopup(popup).openPopup();
+    if (document.getElementById('kostDetailMap')) {
+        loadLeaflet().then(initKostMap).catch(() => {
+            const el = document.getElementById('kostDetailMap');
+            if (el) el.innerHTML = '<div class="dt-map-error">Peta tidak dapat dimuat. Gunakan tombol Google Maps di atas.</div>';
+        });
     }
 
     /* ---------- Favorit ---------- */

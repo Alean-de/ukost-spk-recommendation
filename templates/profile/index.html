@@ -662,7 +662,7 @@ textarea.form-control-modern {
     --kb-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
 }
 
-.kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 1.1rem; }
+.kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr)); gap: 1.1rem; }
 
 .kb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
 .kb-btn-primary { background: var(--kb-primary); color: #ffffff; }
@@ -713,6 +713,30 @@ textarea.form-control-modern {
 
 .pf-fav-meta { margin: 0 0 0.75rem 0; font-size: 0.8rem; color: var(--pf-muted); }
 .kb-wa { margin-top: 0.75rem; }
+
+/* ---------- Kartu responsif: menyesuaikan lebar kartu itu sendiri, bukan lebar layar ---------- */
+.kb-card { container-type: inline-size; container-name: kbcard; }
+
+.kb-title, .kb-loc span { min-width: 0; overflow-wrap: anywhere; }
+.kb-fac { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.kb-price { white-space: nowrap; }
+.kb-foot { flex-wrap: wrap; }
+.kb-actions { margin-left: auto; }
+
+/* Kartu sempit: harga di atas, tombol memenuhi lebar di bawahnya */
+@container kbcard (max-width: 290px) {
+    .kb-body { padding: 0.85rem; }
+    .kb-foot { flex-direction: column; align-items: stretch; }
+    .kb-actions { width: 100%; margin-left: 0; }
+    .kb-actions .kb-btn { flex: 1; }
+    .kb-actions .kb-cmp { flex: 0 0 auto; }
+}
+
+/* Layar sentuh: target tombol minimal 40px */
+@media (pointer: coarse) {
+    .kb-fav, .kb-cmp { width: 40px; height: 40px; }
+}
+
 
 @media (max-width: 767px) {
     .kb-grid { grid-template-columns: minmax(0, 1fr); }

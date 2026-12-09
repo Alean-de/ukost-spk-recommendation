@@ -200,7 +200,7 @@
 
 .hm-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
     gap: 1.5rem;
 }
 
@@ -365,6 +365,23 @@
 .hm-step p { margin: 0; color: var(--hm-muted); font-size: 0.95rem; max-width: 36ch; }
 
 .hm-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* ---------- Kartu responsif: menyesuaikan lebar kartu itu sendiri ---------- */
+.hm-card { container-type: inline-size; container-name: hmcard; }
+.hm-card-title, .hm-card-loc { min-width: 0; overflow-wrap: anywhere; }
+.hm-fac { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.hm-price, .hm-btn { white-space: nowrap; }
+.hm-card-foot { flex-wrap: wrap; }
+
+@container hmcard (max-width: 290px) {
+    .hm-card-body { padding: 0.9rem; }
+    .hm-card-foot { flex-direction: column; align-items: stretch; }
+    .hm-card-foot .hm-btn { width: 100%; }
+}
+
+@media (pointer: coarse) {
+    .hm-fav { width: 40px; height: 40px; }
+}
 
 /* ---------- 5. Responsif ---------- */
 @media (max-width: 991px) {

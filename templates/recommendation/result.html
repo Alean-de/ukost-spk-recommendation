@@ -409,6 +409,32 @@
     .rs-tray { width: calc(100% - 2rem); justify-content: space-between; }
 }
 
+/* ---------- Kartu responsif: menyesuaikan lebar daftar, bukan lebar layar ---------- */
+.rs-list { container-type: inline-size; container-name: rslist; }
+.rs-head > :first-child { min-width: 0; }
+.rs-title, .rs-loc { overflow-wrap: anywhere; }
+.rs-price { white-space: nowrap; }
+.rs-fac { max-width: 100%; overflow-wrap: anywhere; }
+
+@container rslist (max-width: 620px) {
+    .rs-card { flex-direction: column; }
+    .rs-media { width: 100%; min-height: 0; height: auto; aspect-ratio: 16 / 10; max-height: 300px; }
+    .rs-body { padding: 1rem 1.1rem 1.1rem; }
+    .rs-foot { flex-wrap: wrap; }
+    .rs-actions { width: 100%; }
+    .rs-actions .rs-btn { flex: 1; }
+}
+
+@container rslist (max-width: 440px) {
+    .rs-bars { grid-template-columns: 1fr; }
+    .rs-score-num { font-size: 1.8rem; }
+}
+
+@media (pointer: coarse) {
+    .rs-card .rs-fav { width: 40px; height: 40px; }
+    .rs-card .rs-compare { width: 44px; height: 44px; }
+}
+
 /* ---------- 5. Responsif ---------- */
 @media (max-width: 991px) {
     .rs-media { width: 220px; }
@@ -427,7 +453,7 @@
     .rs-seg-btn { flex: 1; white-space: nowrap; }
 
     .rs-card { flex-direction: column; }
-    .rs-media { width: 100%; min-height: 0; height: 200px; }
+    .rs-media { width: 100%; min-height: 0; height: auto; aspect-ratio: 16 / 10; max-height: 300px; }
     .rs-body { padding: 1rem 1.1rem 1.1rem; }
     .rs-bars { grid-template-columns: 1fr; }
     .rs-score-num { font-size: 1.8rem; }
